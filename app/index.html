@@ -203,6 +203,18 @@ button.tile:hover{translate:0 -4px;box-shadow:var(--sh2),inset 0 0 0 1px var(--l
 dialog{border:0;border-radius:var(--r3);background:var(--panel);color:var(--ink);width:min(520px,92vw);padding:24px;box-shadow:var(--sh3)}dialog::backdrop{background:#0D142266;backdrop-filter:blur(4px)}
 dialog p{color:var(--mute);margin:8px 0 14px}dialog textarea{width:100%;min-height:180px;border-radius:14px;border:1px solid var(--line);background:var(--sunk);padding:10px;font:12.5px var(--mono)}
 .toast{position:fixed;left:50%;bottom:22px;translate:-50% 20px;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s var(--spring);box-shadow:var(--sh3);z-index:30}.toast.on{opacity:1;translate:-50% 0}
+.ib,.ib.orange,.ib.green,.ib.brown{background:var(--sunk);color:var(--ink)}.ib.red{background:var(--red-bg);color:var(--red)}
+.prow .av,.chip .av{background:var(--sunk)!important;color:var(--ink)!important}.prow .av.h{background:var(--sunk);color:var(--ink)}
+.cov.ok{background:var(--sunk);color:var(--ink);font-weight:500}.cov.ok svg{color:var(--green)}
+.tag.dup{background:var(--sunk);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.strands path{stroke:#fff!important;stroke-opacity:.16}.strands .wh{stroke-opacity:.1}
+.k-m{background:var(--blue-bg);color:var(--blue)}.k-t{background:var(--sunk);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.k-x{box-shadow:inset 0 0 0 1.5px var(--ink)!important}
+.k-com,.k-ff{background:none;color:var(--mute);font-weight:500!important}
+.k-fs{background:repeating-linear-gradient(135deg,var(--sunk) 0 6px,transparent 6px 12px);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.mg .gm td::before{background:var(--blue)}.mg .gt td::before{background:var(--line2)}.mg .gs td::before{background:var(--ink)}
+.wk .q{font-size:12px;color:var(--mute)}.wk button[aria-current=true] .q{color:inherit;opacity:.7}
+.chip .st{background:none;padding-left:0}.chip .st::before{display:none}
 </style>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -301,6 +313,7 @@ function calc(tk,t){
   return{slots,tot,total:e-a,nomes,a,e};
 }
 const corP=n=>{const all=[...S.equipe.analistas,...S.equipe.suporte];let i=all.indexOf(n);if(i<0){i=0;for(const c of String(n))i=(i*31+c.charCodeAt(0))%997}return CORES[i%CORES.length]};
+const SH=[100,70,45,25];function tom(t,n){const i=Math.max(0,dpLista(t).indexOf(n)),p=SH[i%SH.length];return{bg:`color-mix(in oklab,var(--blue) ${p}%,var(--panel))`,fg:p>=60?'#fff':'var(--ink)'}}
 function textoDP(tk,t){const T=S.turnos[tk],c=calc(tk,t);
   return `${T.nome.toUpperCase()} - ${T.ini} ÀS ${T.fim} - Total ${dur(c.total)}\n\n`+c.slots.map(s=>`• ${hm(s.ini)} ÀS ${hm(s.fim)} - ${s.nome} - ${dur(s.d)}`).join('\n')+`\n\nTotal por pessoa: `+c.nomes.map(n=>`${n} ${dur(c.tot[n])}`).join(' / ')}
 const textoDia=d=>titulo(d)+'\n\n'+TK.map(k=>textoDP(k,d[k])).join('\n\n');
@@ -336,8 +349,8 @@ function heroHTML(){
   const saud=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
   let card='';
   if(h)for(const tk of TK){const{c,i,m}=slotAgora(tk,d[tk]);if(i>-1){const s=c.slots[i],nx=c.slots[i+1],pct=Math.min(100,(m-s.ini)/(s.fim-s.ini||1)*100);
-    card=`<div class="when"><span>DP agora · ${esc(S.turnos[tk].nome)}</span><b class="n">até ${hm(s.fim)}</b></div><strong><i style="background:${corP(s.nome)}"></i>${esc(s.nome)}</strong><div class="bar"><i style="width:${pct}%"></i></div><p>${nx?`Depois: <b>${esc(nx.nome)}</b> às ${hm(nx.ini)}`:'Último DP do turno.'}</p>`;break}}
-  if(!card){const c=calc('manha',d.manha),s=c.slots[0],s2=c.slots[1];card=s?`<div class="when"><span>Primeiro DP do dia</span><b class="n">${hm(s.ini)}</b></div><strong><i style="background:${corP(s.nome)}"></i>${esc(s.nome)}</strong><p>${h?'Fora do horário dos turnos agora.':s2?`Depois: <b>${esc(s2.nome)}</b> às ${hm(s2.ini)}`:''}</p>`:`<div class="when"><span>DP</span></div><strong>Ninguém na manhã</strong>`}
+    card=`<div class="when"><span>DP agora · ${esc(S.turnos[tk].nome)}</span><b class="n">até ${hm(s.fim)}</b></div><strong><i style="background:#fff"></i>${esc(s.nome)}</strong><div class="bar"><i style="width:${pct}%"></i></div><p>${nx?`Depois: <b>${esc(nx.nome)}</b> às ${hm(nx.ini)}`:'Último DP do turno.'}</p>`;break}}
+  if(!card){const c=calc('manha',d.manha),s=c.slots[0],s2=c.slots[1];card=s?`<div class="when"><span>Primeiro DP do dia</span><b class="n">${hm(s.ini)}</b></div><strong><i style="background:#fff"></i>${esc(s.nome)}</strong><p>${h?'Fora do horário dos turnos agora.':s2?`Depois: <b>${esc(s2.nome)}</b> às ${hm(s2.ini)}`:''}</p>`:`<div class="when"><span>DP</span></div><strong>Ninguém na manhã</strong>`}
   return `<section class="hero">${strands()}<div><h1>${h?saud:esc(titulo(d))}</h1><p class="sub">${h?esc(titulo(d))+'. ':''}${esc(S.setor)} ${esc(S.regiao)}.</p>
    <div class="cta"><button class="btn pri" data-act="copiarDia">${I(IC.copy)}Copiar DP do dia</button>${msel('mesHero')}</div></div>
    <div class="next">${card}</div></section>`;
@@ -346,7 +359,7 @@ function weekHTML(){
   const ds=DIAS(),st=Math.floor(S.sel/7)*7,arr=ds.slice(st,st+7),h=hojeISO(),nw=Math.ceil(ds.length/7);
   return `<section class="panel week"><header><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h2>${esc(mlabel(S.cur))}</h2><span class="mute" style="font-size:13.5px">semana ${Math.floor(S.sel/7)+1} de ${nw}</span></div>
    <div style="display:flex;gap:4px">${D().datas.includes(h)?'':`<button class="btn sm bare" data-act="hoje">Hoje</button>`}<button class="btn ic sm bare" data-act="semAnt" aria-label="Semana anterior" ${st?'':'disabled'}>${I(IC.l)}</button><button class="btn ic sm bare" data-act="semProx" aria-label="Próxima semana" ${st+7<ds.length?'':'disabled'}>${I(IC.r)}</button></div></header>
-   <div class="wk">${arr.map((d,j)=>{const i=st+j;return `<button data-act="dia" data-i="${i}" aria-current="${i===S.sel}" class="${d.datas.includes(h)?'hj':''}" title="${esc(titulo(d))}"><small>${d.datas.map(y=>WS[pd(y).getDay()]).join('/')}</small><b>${d.datas.map(y=>pd(y).getDate()).join('·')}</b><span class="q">${'<i style="background:var(--m)"></i>'.repeat(Math.min(5,presentes(d.manha).length))}${'<i style="background:var(--t)"></i>'.repeat(Math.min(5,presentes(d.tarde).length))}</span></button>`}).join('')}${'<span class="vz"></span>'.repeat(7-arr.length)}</div></section>`;
+   <div class="wk">${arr.map((d,j)=>{const i=st+j;return `<button data-act="dia" data-i="${i}" aria-current="${i===S.sel}" class="${d.datas.includes(h)?'hj':''}" title="${esc(titulo(d))}"><small>${d.datas.map(y=>WS[pd(y).getDay()]).join('/')}</small><b>${d.datas.map(y=>pd(y).getDate()).join('·')}</b><span class="q">${presentes(d.manha).length} · ${presentes(d.tarde).length}</span></button>`}).join('')}${'<span class="vz"></span>'.repeat(7-arr.length)}</div></section>`;
 }
 function tilesHTML(){
   const d=D(),aus=ausentes(d),nSup=TK.flatMap(k=>d[k].sup.map(s=>s.nome)).filter(Boolean);
@@ -357,11 +370,11 @@ function tilesHTML(){
 function rodizioHTML(){
   const d=D(),h=d.datas.includes(hojeISO());
   return `<section class="panel"><header><h2>Rodízio de DP</h2><span class="mute" style="font-size:13.5px">${h?'A linha escura marca a hora atual':'Passe o mouse num nome para ver o horário'}</span></header><div class="pad rod">${TK.map(tk=>{const t=d[tk],{c,m}=slotAgora(tk,t);
-    return `<div class="wire"><header><b>${esc(S.turnos[tk].nome)}</b><span>${c.nomes.length} no DP · ${t.voltas} ${t.voltas>1?'voltas':'volta'}</span></header><div class="wbar">${c.slots.map(s=>`<div style="flex:${s.d} 1 0;background:${corP(s.nome)}" title="${esc(s.nome)} ${hm(s.ini)}–${hm(s.fim)}">${esc(s.nome)}</div>`).join('')||'<span class="vz" style="padding:8px 12px">Sem ninguém no DP</span>'}${h&&m>=c.a&&m<=c.e?`<span class="now" style="left:${(m-c.a)/(c.e-c.a)*100}%"></span>`:''}</div><div class="ax"><span>${esc(S.turnos[tk].ini)}</span><span>${esc(S.turnos[tk].fim)}</span></div></div>`}).join('')}</div></section>`;
+    return `<div class="wire"><header><b>${esc(S.turnos[tk].nome)}</b><span>${c.nomes.length} no DP · ${t.voltas} ${t.voltas>1?'voltas':'volta'}</span></header><div class="wbar">${c.slots.map(s=>`<div style="flex:${s.d} 1 0;background:${tom(t,s.nome).bg};color:${tom(t,s.nome).fg}" title="${esc(s.nome)} ${hm(s.ini)}–${hm(s.fim)}">${esc(s.nome)}</div>`).join('')||'<span class="vz" style="padding:8px 12px">Sem ninguém no DP</span>'}${h&&m>=c.a&&m<=c.e?`<span class="now" style="left:${(m-c.a)/(c.e-c.a)*100}%"></span>`:''}</div><div class="ax"><span>${esc(S.turnos[tk].ini)}</span><span>${esc(S.turnos[tk].fim)}</span></div></div>`}).join('')}</div></section>`;
 }
 function ausHTML(){
   const aus=ausentes(D());if(!aus.length)return'';
-  return `<section class="panel" id="aus"><header><h2>Quem não está</h2><span class="mute n" style="font-size:13.5px">${aus.length} ${aus.length>1?'analistas':'analista'}</span></header><div class="pad aus">${aus.map(a=>`<span class="chip"><span class="av" style="background:${corP(a.n)}">${esc(a.n[0])}</span>${esc(a.n)}<span class="st ${a.cls}">${esc(a.txt)}</span></span>`).join('')}</div></section>`;
+  return `<section class="panel" id="aus"><header><h2>Quem não está</h2><span class="mute n" style="font-size:13.5px">${aus.length} ${aus.length>1?'analistas':'analista'}</span></header><div class="pad aus">${aus.map(a=>`<span class="chip"><span class="av">${esc(a.n[0])}</span>${esc(a.n)}<span class="st">${esc(a.txt)}</span></span>`).join('')}</div></section>`;
 }
 function turnoHTML(tk){
   const d=D(),t=d[tk],T=S.turnos[tk],ed=edit[tk];
@@ -374,7 +387,7 @@ function turnoHTML(tk){
     <div class="lb">Analistas e áreas<span style="display:flex;gap:2px"><button class="btn sm bare" data-act="modelo" data-t="${tk}">${I(IC.wand)}Modelo</button><button class="btn sm bare" data-act="addA" data-t="${tk}">${I(IC.plus)}Analista</button></span></div>${t.an.map((a,i)=>`<div class="erow"><input class="in" id="an-${tk}-${i}" aria-label="Analista" list="dl-an" data-k="an" data-t="${tk}" data-i="${i}" data-f="nome" value="${esc(a.nome)}"><input class="in" id="aa-${tk}-${i}" aria-label="Áreas" data-k="an" data-t="${tk}" data-i="${i}" data-f="areas" value="${esc(a.areas)}"><button class="btn ic sm bare" aria-label="Remover analista" data-act="rmA" data-t="${tk}" data-i="${i}">${I(IC.x)}</button></div>`).join('')}`;
   }else{
     esq=`<div class="lb">Suporte</div>${t.sup.map(s=>`<div class="prow"><span class="av h">${esc(s.hora)}</span><span class="nm">${esc(s.nome)}</span></div>`).join('')||'<p class="vz">Sem suporte.</p>'}
-    <div class="lb">Analistas e áreas</div>${t.an.map(a=>`<div class="prow"><span class="av" style="background:${corP(a.nome)}">${esc((a.nome||'?')[0])}</span><span class="nm">${esc(a.nome)}</span><span class="tags">${areasDe(a.areas).map(x=>`<span class="tag ${dup.includes(x)?'dup':''}">${esc(x)}</span>`).join('')||'<span class="vz">sem área</span>'}</span></div>`).join('')||'<p class="vz">Nenhum analista.</p>'}`;
+    <div class="lb">Analistas e áreas</div>${t.an.map(a=>`<div class="prow"><span class="av">${esc((a.nome||'?')[0])}</span><span class="nm">${esc(a.nome)}</span><span class="tags">${areasDe(a.areas).map(x=>`<span class="tag ${dup.includes(x)?'dup':''}">${esc(x)}</span>`).join('')||'<span class="vz">sem área</span>'}</span></div>`).join('')||'<p class="vz">Nenhum analista.</p>'}`;
   }
   esq+=falta.length?`<div class="cov no">${I(IC.alerta)}<div>Sem cobertura: ${falta.map(a=>`<span class="tag no">${esc(a)}</span>`).join(' ')}</div></div>`:`<div class="cov ok">${I(IC.escudo)}<div>Todas as ${S.areas.length} áreas cobertas${dup.length?` · ${dup.length} em dobro`:''}</div></div>`;
   return `<section class="panel" id="t-${tk}">
@@ -382,9 +395,9 @@ function turnoHTML(tk){
    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="sw" title="Quantas vezes a ordem se repete no turno">${[1,2,3,4].map(v=>`<button data-act="voltas" data-t="${tk}" data-v="${v}" aria-pressed="${v===t.voltas}">${v===1?'1 volta':v}</button>`).join('')}</div><button class="btn sm ${ed?'on':''}" data-act="editar" data-t="${tk}">${I(ed?IC.ok:IC.edit)}${ed?'Pronto':'Editar escala'}</button></div></header>
   <div class="tgrid"><div>${esq}</div><div>
     <div class="lb">Ordem do DP${t.dp?'':' · automática'}<span>Arraste para reordenar</span></div>
-    <div class="pool drop" data-zone="pool" data-t="${tk}">${pool.length?pool.map(n=>`<span class="pc" draggable="true" data-drag="pool" data-t="${tk}" data-nome="${esc(n)}" data-act="dpAdd" title="Arraste ou toque para incluir"><i style="background:${corP(n)}"></i>${esc(n)}${I(IC.plus)}</span>`).join(''):'<span style="padding:0 6px">Todos no DP. Arraste um nome para cá para tirar.</span>'}</div>
-    <ol class="ord drop" data-zone="dp" data-t="${tk}">${dp.map((n,i)=>`<li class="kc" draggable="true" data-drag="dp" data-t="${tk}" data-nome="${esc(n)}"><span class="o">${i+1}</span><i class="dot" style="background:${corP(n)}"></i><span class="nm">${esc(n)}</span><button aria-label="Subir" data-act="up" data-t="${tk}" data-i="${i}">${I(IC.up)}</button><button aria-label="Descer" data-act="down" data-t="${tk}" data-i="${i}">${I(IC.down)}</button><button aria-label="Tirar do DP" data-act="out" data-t="${tk}" data-i="${i}">${I(IC.x)}</button></li>`).join('')||'<p class="vz" style="padding:10px">Arraste os analistas para cá.</p>'}</ol>
-    ${c.slots.length?`<ul class="slots">${c.slots.map(s=>`<li class="${h&&m>=s.ini&&m<=s.fim?'ag':''}"><time>${hm(s.ini)}</time><span class="ate">até ${hm(s.fim)}</span><b><i style="background:${corP(s.nome)}"></i>${esc(s.nome)}</b><span class="n mute">${dur(s.d)}</span></li>`).join('')}</ul>
+    <div class="pool drop" data-zone="pool" data-t="${tk}">${pool.length?pool.map(n=>`<span class="pc" draggable="true" data-drag="pool" data-t="${tk}" data-nome="${esc(n)}" data-act="dpAdd" title="Arraste ou toque para incluir">${esc(n)}${I(IC.plus)}</span>`).join(''):'<span style="padding:0 6px">Todos no DP. Arraste um nome para cá para tirar.</span>'}</div>
+    <ol class="ord drop" data-zone="dp" data-t="${tk}">${dp.map((n,i)=>`<li class="kc" draggable="true" data-drag="dp" data-t="${tk}" data-nome="${esc(n)}"><span class="o">${i+1}</span><i class="dot" style="background:${tom(t,n).bg}"></i><span class="nm">${esc(n)}</span><button aria-label="Subir" data-act="up" data-t="${tk}" data-i="${i}">${I(IC.up)}</button><button aria-label="Descer" data-act="down" data-t="${tk}" data-i="${i}">${I(IC.down)}</button><button aria-label="Tirar do DP" data-act="out" data-t="${tk}" data-i="${i}">${I(IC.x)}</button></li>`).join('')||'<p class="vz" style="padding:10px">Arraste os analistas para cá.</p>'}</ol>
+    ${c.slots.length?`<ul class="slots">${c.slots.map(s=>`<li class="${h&&m>=s.ini&&m<=s.fim?'ag':''}"><time>${hm(s.ini)}</time><span class="ate">até ${hm(s.fim)}</span><b><i style="background:${tom(t,s.nome).bg}"></i>${esc(s.nome)}</b><span class="n mute">${dur(s.d)}</span></li>`).join('')}</ul>
     <div class="dpf"><div class="tot">${c.nomes.map(n=>`<span><b>${esc(n)}</b> ${dur(c.tot[n])}</span>`).join('')}</div><button class="btn sm pri" data-act="copiar" data-t="${tk}">${I(IC.copy)}Copiar</button></div>`:''}
   </div></div></section>`;
 }
@@ -437,7 +450,7 @@ function mesHTML(){
   return `<div class="ph"><div><h1>${esc(mlabel(S.cur))}</h1><p>${P.length} pessoas · ${ds.length} dias${fer.length?` · de férias no mês: ${esc(fer.map(p=>p.nome).join(', '))}`:''}. Toque num dia para abrir a escala dele.</p></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">${msel('mesMes')}<button class="btn" data-act="importar">${I(IC.up2)}Importar mês</button>${mesesOrd().length>1?`<button class="btn ic" data-act="rmMes" aria-label="Apagar este mês" title="Apagar este mês">${I(IC.trash)}</button>`:''}</div></div>
   <section class="panel"><header><div class="sw">${[['todos','Todos'],['manha','Manhã'],['tarde','Tarde'],['sup','Suporte']].map(([k,l])=>`<button data-act="filtro" data-v="${k}" aria-pressed="${filtro===k}">${l}</button>`).join('')}</div>
-   <div class="leg"><span><i style="background:var(--m)"></i>Manhã</span><span><i style="background:var(--t)"></i>Tarde</span><span><i style="background:var(--m);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3px var(--panel)"></i>Trocou de turno</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Folga</span><span><i style="background:var(--brown-bg)"></i>Compensação</span><span><i style="background:var(--red-bg)"></i>Feriado</span><span><i style="background:var(--green-bg)"></i>Férias</span></div></header>
+   <div class="leg"><span><i style="background:var(--blue-bg)"></i>Manhã</span><span><i style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line2)"></i>Tarde</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--ink)"></i>Trocou de turno</span><span>· folga</span><span>COM compensação</span><span>FER feriado</span><span><i style="background:repeating-linear-gradient(135deg,var(--line2) 0 3px,transparent 3px 6px)"></i>Férias</span></div></header>
   <div class="tw"><table class="mg">${head}<tbody>${body}</tbody>${foot}</table></div></section>
   ${M.pessoas?'':'<p class="mute" style="font-size:13.5px">Este mês foi montado à mão. Importe o arquivo da escala online para ver folgas, compensações e férias.</p>'}`;
 }
