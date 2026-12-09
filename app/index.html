@@ -45,12 +45,13 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--panel);box-shadow:var(--sh1)}.nav button[aria-current=page] svg{color:var(--blue)}
 .nav .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--orange-bg);color:var(--orange);font-size:13.5px;font-weight:600;display:grid;place-content:center}
 .util button:disabled{opacity:.4;cursor:default}
+.vnum{padding:6px 14px 0;font:500 13px var(--mono);color:var(--mute);white-space:nowrap}
 #nuvem,#ver{position:relative}#ver::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#ver[data-st=ok]::after{background:#22A560}#ver[data-st=novo]::after{background:#F28C28}#ver[data-st=rede]::after{background:var(--red)}#ver[data-st=novo]{color:var(--orange);font-weight:600}
 #upd{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:99px;background:var(--panel);color:var(--ink);box-shadow:var(--sh3),inset 0 0 0 1px var(--line2);font-size:15px;max-width:calc(100vw - 24px);flex-wrap:wrap}
 #nuvem::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#nuvem[data-st=ok]::after,#nuvem[data-st=ver]::after{background:#22A560}
 .vnote{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:0 0 16px;border-radius:var(--r2);background:var(--panel);box-shadow:var(--sh1),inset 0 0 0 1px var(--line);color:var(--mute);font-size:15px}.vnote span{flex:1;min-width:14em}#nuvem[data-st=sync]::after,#nuvem[data-st=envio]::after{background:var(--blue)}#nuvem[data-st=rede]::after,#nuvem[data-st=erro]::after{background:var(--red)}
 main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
-@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;z-index:5;height:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(16px);overflow-x:auto;border-bottom:1px solid var(--line)}.brand{padding:0 4px 0 0;flex:none}.brand div:last-child{display:none}.nav,.util{display:flex;margin:0;flex:none}.nav button,.util button{width:auto;flex:none;white-space:nowrap;padding:0 12px}.nav .cnt{margin-left:4px}.util button span{display:none}main{padding:16px 14px 60px}}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;z-index:5;height:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(16px);overflow-x:auto;border-bottom:1px solid var(--line)}.brand{padding:0 4px 0 0;flex:none}.brand div:last-child{display:none}.nav,.util{display:flex;margin:0;flex:none}.nav button,.util button{width:auto;flex:none;white-space:nowrap;padding:0 12px}.nav .cnt{margin-left:4px}.util button span{display:none}.vnum{padding:0 8px;align-self:center;font-size:12px}main{padding:16px 14px 60px}}
 </style>
 <div class="shell">
 <aside class="side">
@@ -63,6 +64,7 @@ main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
     <button type="button" data-act="tema"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Mudar tema</span></button>
     <button type="button" id="ver" data-act="versao" hidden data-st="off"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Conferindo versão…</span></button>
     <button type="button" id="salvar" data-act="publicar" hidden><svg class="i" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></svg><span>Salvar na página</span></button>
+    <div id="verNum" class="vnum"></div>
   </div>
 </aside>
 <main id="app"></main>
@@ -842,6 +844,7 @@ const Upd=(()=>{
   const cod=v=>String(v||'').replace(/^ed-/,'').slice(0,7);
   const quando=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
   function pinta(){
+    const n=document.getElementById('verNum');if(n){n.textContent=web?'Versão '+cod(APP_VER):'Versão de teste';n.title=web&&data&&estado==='ok'?'Publicada em '+quando(data):''}
     const b=document.getElementById('ver');if(!b)return;b.hidden=!web;if(!web)return;
     const novo=estado==='novo'||novaInstalada;
     b.dataset.st=novo?'novo':estado||'off';
