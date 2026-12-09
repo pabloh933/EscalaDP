@@ -7,6 +7,8 @@
 <meta name="claude:search" content="Ferramenta para montar a escala diária de analistas por turno (manhã e tarde), com suporte, áreas e checagem de cobertura. Importa a planilha mensal de escala online, guarda vários meses, mostra quem está ausente e por quê, e monta o horário de DP em rodízio arrastando os presentes. Visual de painel com menu lateral, bloco escuro com ondas coloridas, cartões com ícones e uma grade mensal por turno.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='12' fill='%230D1422'/%3E%3Crect x='12' y='24' width='4' height='9' rx='2' fill='%23F28C28'/%3E%3Crect x='17.5' y='19' width='4' height='14' rx='2' fill='%2322A560'/%3E%3Crect x='23' y='15' width='4' height='18' rx='2' fill='%232B7FE8'/%3E%3Crect x='28.5' y='9' width='4' height='24' rx='2' fill='%23B57C4B'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0D1422">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -43,7 +45,9 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--panel);box-shadow:var(--sh1)}.nav button[aria-current=page] svg{color:var(--blue)}
 .nav .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--orange-bg);color:var(--orange);font-size:13.5px;font-weight:600;display:grid;place-content:center}
 .util button:disabled{opacity:.4;cursor:default}
-#nuvem{position:relative}#nuvem::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#nuvem[data-st=ok]::after,#nuvem[data-st=ver]::after{background:#22A560}
+#nuvem,#ver{position:relative}#ver::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#ver[data-st=ok]::after{background:#22A560}#ver[data-st=novo]::after{background:#F28C28}#ver[data-st=rede]::after{background:var(--red)}#ver[data-st=novo]{color:var(--orange);font-weight:600}
+#upd{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:99px;background:var(--panel);color:var(--ink);box-shadow:var(--sh3),inset 0 0 0 1px var(--line2);font-size:15px;max-width:calc(100vw - 24px);flex-wrap:wrap}
+#nuvem::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#nuvem[data-st=ok]::after,#nuvem[data-st=ver]::after{background:#22A560}
 .vnote{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:0 0 16px;border-radius:var(--r2);background:var(--panel);box-shadow:var(--sh1),inset 0 0 0 1px var(--line);color:var(--mute);font-size:15px}.vnote span{flex:1;min-width:14em}#nuvem[data-st=sync]::after,#nuvem[data-st=envio]::after{background:var(--blue)}#nuvem[data-st=rede]::after,#nuvem[data-st=erro]::after{background:var(--red)}
 main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
 @media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;z-index:5;height:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(16px);overflow-x:auto;border-bottom:1px solid var(--line)}.brand{padding:0 4px 0 0;flex:none}.brand div:last-child{display:none}.nav,.util{display:flex;margin:0;flex:none}.nav button,.util button{width:auto;flex:none;white-space:nowrap;padding:0 12px}.nav .cnt{margin-left:4px}.util button span{display:none}main{padding:16px 14px 60px}}
@@ -57,6 +61,7 @@ main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
     <button type="button" id="nuvem" data-act="nuvem" hidden data-st="off"><svg class="i" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></svg><span>Entrar na nuvem</span></button>
     <button type="button" id="b-undo" data-act="undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button>
     <button type="button" data-act="tema"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Mudar tema</span></button>
+    <button type="button" id="ver" data-act="versao" hidden data-st="off"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Conferindo versão…</span></button>
     <button type="button" id="salvar" data-act="publicar" hidden><svg class="i" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></svg><span>Salvar na página</span></button>
   </div>
 </aside>
@@ -590,6 +595,9 @@ document.addEventListener('click',e=>{
   else if(a==='reset'){$('#dlg').innerHTML=`<form method="dialog"><h2>Voltar à escala original?</h2><p>Todos os meses guardados saem e volta a semana de exemplo.${Sync&&Sync.logado()?' Isso vale para todos que usam a nuvem.':''} Dá para desfazer logo em seguida.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="reset" style="background:var(--red)">Voltar ao original</button></div></form>`;$('#dlg').showModal()}
   else if(a==='publicar')publicar();
   else if(a==='nuvem')Sync.abrir();
+  else if(a==='versao')Upd.clique();
+  else if(a==='atualizar')Upd.atualizar();
+  else if(a==='fechaUpd')Upd.fecha();
   else if(a==='sairNuvem')Sync.sair();
   else if(a==='syncAgora')Sync.agora();
   else if(a==='fechaDlg')$('#dlg').close();
@@ -824,6 +832,57 @@ Sync=(()=>{
   return{on,agendar,abrir,pinta,leitor:()=>on&&!auth,ajustar,temAjuste,limpaAjuste,sair:()=>{sair();$('#dlg').close();toast('Você saiu. Continua vendo a escala da equipe.')},agora:()=>{ciclo();$('#dlg').close()},logado:()=>!!auth};
 })();
 Sync.pinta();
+/* ---------- versão do app ----------
+   A publicação no GitHub carimba APP_VER, o sw.js e o versao.json com o mesmo código.
+   O site confere o versao.json de tempos em tempos e avisa quando há versão nova. */
+const APP_VER='ed-dev';
+const Upd=(()=>{
+  const web=/^https?:$/.test(location.protocol)&&APP_VER!=='ed-dev';
+  let pub='',data='',estado='',novaInstalada=false,querAtualizar=false;
+  const cod=v=>String(v||'').replace(/^ed-/,'').slice(0,7);
+  const quando=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+  function pinta(){
+    const b=document.getElementById('ver');if(!b)return;b.hidden=!web;if(!web)return;
+    const novo=estado==='novo'||novaInstalada;
+    b.dataset.st=novo?'novo':estado||'off';
+    b.querySelector('span').textContent=novo?'Atualização disponível':estado==='ok'?'Atualizado · '+cod(APP_VER):estado==='rede'?'Sem internet · '+cod(APP_VER):'Conferindo versão…';
+    b.title=novo?'Há uma versão nova publicada'+(data?' em '+quando(data):'')+'. Toque para atualizar.':'Versão deste aparelho: '+cod(APP_VER)+(estado==='ok'&&data?', publicada em '+quando(data):'')+'. Toque para procurar atualização.';
+  }
+  function faixa(txt){
+    let d=document.getElementById('upd');
+    if(!d){d=document.createElement('div');d.id='upd';d.setAttribute('role','status');document.body.appendChild(d)}
+    d.innerHTML=`<span>${txt}</span><button type="button" class="btn sm pri" data-act="atualizar">Atualizar agora</button><button type="button" class="btn sm bare" data-act="fechaUpd" aria-label="Fechar aviso">Depois</button>`;
+  }
+  async function confere(avisa){
+    if(!web)return;
+    try{const r=await fetch('versao.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();pub=j.v||'';data=j.data||'';estado=pub&&pub!==APP_VER?'novo':'ok'}
+    catch(e){estado='rede'}
+    pinta();
+    if(estado==='novo'&&!document.getElementById('upd'))faixa('Nova versão do Escala DP publicada.');
+    if(avisa)toast(estado==='novo'?'Há uma versão nova. Toque em Atualizar agora.':estado==='ok'?'Você já está na versão mais recente.':'Sem internet para conferir a versão.');
+  }
+  async function atualizar(){
+    if(novaInstalada){location.reload();return}
+    if(!navigator.onLine){toast('Sem internet para atualizar.');return}
+    toast('Atualizando…');querAtualizar=true;
+    try{const reg='serviceWorker' in navigator&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+    // Se o aparelho não trocar sozinho em alguns segundos, apaga a cópia guardada e recarrega da internet.
+    setTimeout(async()=>{try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('ed-')).map(k=>caches.delete(k)))}catch(e){}location.reload()},5000);
+  }
+  if(web&&'serviceWorker' in navigator){
+    const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;novaInstalada=true;if(querAtualizar){location.reload();return}pinta();faixa('Nova versão do Escala DP instalada.')});
+    addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+  if(web){
+    setTimeout(()=>confere(),1200);
+    setInterval(()=>{if(document.visibilityState==='visible')confere()},5*60000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')confere()});
+    addEventListener('online',()=>confere());
+  }
+  return{pinta,atualizar,clique:()=>estado==='novo'||novaInstalada?atualizar():confere(true),fecha:()=>{const d=document.getElementById('upd');if(d)d.remove()}};
+})();
+Upd.pinta();
 let ART=null;
 (async()=>{try{const a=await window.claude?.use?.('artifact');if(a){ART=a;$('#salvar').hidden=false}}catch(e){}})();
 async function publicar(){
