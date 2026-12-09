@@ -427,12 +427,12 @@ function blocoDia(d){const r=[[cel(tituloXls(d),'#ff0000',{span:1,c:1,b:1})]];
     t.sup.forEach(s=>r.push([cel('SUPORTE '+s.hora,'#ffff00',{b:1}),cel((s.nome||'').toUpperCase(),'#ffff00',{b:1})]));
     r.push([cel('ANALISTA','#d9d9d9',{b:1}),cel('ÁREA','#d9d9d9',{b:1})]);t.an.forEach(a=>r.push([cel((a.nome||'').toUpperCase(),'#fff'),cel(areasDe(a.areas).join(' + '),'#fff')]))}return r}
 const semDias=()=>{const st=Math.floor(S.sel/7)*7;return DIAS().slice(st,st+7)};
-function semanaTable(){const bl=semDias().map(blocoDia),L=Math.max(...bl.map(b=>b.length));let h='<table id="tsem">';for(let i=0;i<L;i++)h+='<tr>'+bl.map(b=>b[i]?b[i].join(''):'<td></td><td></td>').join('')+'</tr>';return h+'</table>'}
+function semanaTable(gap){const bl=semDias().map(blocoDia),L=Math.max(...bl.map(b=>b.length)),sep=gap?'<td style="width:14px;min-width:14px;padding:0;border:0;background:transparent"></td>':'';let h='<table id="tsem">';for(let i=0;i<L;i++)h+='<tr>'+bl.map(b=>b[i]?b[i].join(''):'<td></td><td></td>').join(sep)+'</tr>';return h+'</table>'}
 function semanaTSV(){const bl=semDias().map(d=>{const r=[[tituloXls(d),'']];for(const k of TK){const t=d[k];r.push([`${S.turnos[k].nome.toUpperCase()} - ${S.regiao}`,''],[S.setor.toUpperCase(),'']);t.sup.forEach(s=>r.push(['SUPORTE '+s.hora,(s.nome||'').toUpperCase()]));r.push(['ANALISTA','ÁREA']);t.an.forEach(a=>r.push([(a.nome||'').toUpperCase(),areasDe(a.areas).join(' + ')]))}return r});
   const L=Math.max(...bl.map(b=>b.length)),o=[];for(let i=0;i<L;i++)o.push(bl.map(b=>(b[i]||['','']).join('\t')).join('\t'));return o.join('\n')}
 function semanaHTML(){const ds=semDias();
   return `<div class="ph"><div><h1>Semana em planilha</h1><p>${esc(curto(ds[0]))} a ${esc(curto(ds.at(-1)))}. Cole direto no Excel: cores e colunas vão junto.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${msel('mesSem')}<button class="btn" data-act="dpSemana">${I(IC.copy)}Copiar DP da semana</button><button class="btn pri" data-act="copiarSemana">${I(IC.copy)}Copiar para o Excel</button></div></div>
-  ${weekHTML()}<section class="panel"><div class="pad" style="padding-top:18px"><div class="xls">${semanaTable()}</div></div></section>`}
+  ${weekHTML()}<section class="panel"><div class="pad" style="padding-top:18px"><div class="xls">${semanaTable(true)}</div></div></section>`}
 
 /* ---------- mês ---------- */
 function pessoasDoMes(){
