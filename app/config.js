@@ -3,5 +3,5 @@
 // Esses dois valores não são senhas: quem protege os dados são o login e o firestore.rules.
 window.ED_CLOUD = {
   apiKey: 'AIzaSyBl17YMSzBiUTs4spnK0QF2YwRFjrKwPbs',
-  projectId: 'EscalaDP'
+  projectId: 'escaladp'
 };
