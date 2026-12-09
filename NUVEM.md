@@ -1,6 +1,6 @@
 # Como ligar a nuvem do Escala DP
 
-Com a nuvem ligada, quem entra com login vê e edita a mesma escala. As mudanças aparecem para os outros em até 30 segundos.
+Com a nuvem ligada, qualquer pessoa com o link vê a escala da equipe e pode ajustar a ordem e as voltas do DP só no próprio aparelho, para copiar o horário. Quem entra com login importa meses e edita a escala para todos. As mudanças aparecem para os outros em até 30 segundos.
 Você faz isto uma vez. O nome dos botões do Firebase pode mudar um pouco.
 
 ## 1. Criar o projeto
@@ -53,7 +53,7 @@ Espere a aba **Actions** ficar verde.
 
 ## Bom saber
 
-- Sem login, o site continua funcionando, mas só com a escala daquele aparelho.
+- Sem login, a pessoa vê a escala da equipe. Se mudar a ordem ou as voltas do DP, isso fica só no aparelho dela, e o botão **Voltar à ordem da escala** desfaz.
 - Se duas pessoas mudarem o mesmo dia ao mesmo tempo, o site junta as duas mudanças. Se as duas mexerem na mesma coisa, fica a última que chegou.
 - Importar um mês, apagar um mês e **Voltar ao original** valem para todos.
 - O plano grátis do Firebase aguenta com folga uma equipe desse tamanho: o site lê um documento só a cada 30 segundos, e só quando a aba está aberta.

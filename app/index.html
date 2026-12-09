@@ -43,7 +43,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--panel);box-shadow:var(--sh1)}.nav button[aria-current=page] svg{color:var(--blue)}
 .nav .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--orange-bg);color:var(--orange);font-size:13.5px;font-weight:600;display:grid;place-content:center}
 .util button:disabled{opacity:.4;cursor:default}
-#nuvem{position:relative}#nuvem::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#nuvem[data-st=ok]::after{background:#22A560}#nuvem[data-st=sync]::after,#nuvem[data-st=envio]::after{background:var(--blue)}#nuvem[data-st=rede]::after,#nuvem[data-st=erro]::after{background:var(--red)}
+#nuvem{position:relative}#nuvem::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#nuvem[data-st=ok]::after,#nuvem[data-st=ver]::after{background:#22A560}
+.vnote{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:0 0 16px;border-radius:var(--r2);background:var(--panel);box-shadow:var(--sh1),inset 0 0 0 1px var(--line);color:var(--mute);font-size:15px}.vnote span{flex:1;min-width:14em}#nuvem[data-st=sync]::after,#nuvem[data-st=envio]::after{background:var(--blue)}#nuvem[data-st=rede]::after,#nuvem[data-st=erro]::after{background:var(--red)}
 main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
 @media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;z-index:5;height:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(16px);overflow-x:auto;border-bottom:1px solid var(--line)}.brand{padding:0 4px 0 0;flex:none}.brand div:last-child{display:none}.nav,.util{display:flex;margin:0;flex:none}.nav button,.util button{width:auto;flex:none;white-space:nowrap;padding:0 12px}.nav .cnt{margin-left:4px}.util button span{display:none}main{padding:16px 14px 60px}}
 </style>
@@ -52,7 +53,7 @@ main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
   <div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><b>Escala DP</b><span>Empresarial · RJ/ES</span></div></div>
   <nav class="nav" id="nav" aria-label="Principal"></nav>
   <div class="util">
-    <button type="button" data-act="importar"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Importar mês</span></button>
+    <button type="button" id="b-imp" data-act="importar"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Importar mês</span></button>
     <button type="button" id="nuvem" data-act="nuvem" hidden data-st="off"><svg class="i" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></svg><span>Entrar na nuvem</span></button>
     <button type="button" id="b-undo" data-act="undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button>
     <button type="button" data-act="tema"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Mudar tema</span></button>
@@ -291,6 +292,8 @@ const mesesOrd=()=>Object.keys(S.meses).sort();
 function irHoje(){const h=hojeISO();for(const k of mesesOrd()){const i=S.meses[k].dias.findIndex(d=>d.datas.includes(h));if(i>-1){S.cur=k;S.sel=i;return true}}return false}
 
 var Sync=null;
+function pode(){return !(Sync&&Sync.leitor())}
+const SO_EDITOR=new Set(['addS','rmS','addA','rmA','modelo','editar','importar','rmMes','reset','colar','undo']);
 function save(){S.salvoEm=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(Sync)Sync.agendar()}
 function commit(fn){hist.push(JSON.stringify(S));if(hist.length>50)hist.shift();fn();save();later()}
 let pend=0;function later(){if(!pend){pend=1;setTimeout(()=>{pend=0;render()},0)}}
@@ -332,12 +335,14 @@ function ausentes(d){
 }
 const agoraMin=()=>{const x=new Date();return x.getHours()*60+x.getMinutes()};
 function slotAgora(tk,t){const c=calc(tk,t);let m=agoraMin();if(m<c.a)m+=1440;const i=c.slots.findIndex((s,j)=>m>=s.ini&&(m<s.fim||(j===c.slots.length-1&&m<=s.fim)));return{c,i,m}}
-const msel=id=>`<select class="msel" id="${id}" data-mes="1" aria-label="Escolher mês">${mesesOrd().map(k=>`<option value="${k}" ${k===S.cur?'selected':''}>${esc(mlabel(k))}</option>`).join('')}<option value="+">Importar outro mês…</option></select>`;
+const msel=id=>`<select class="msel" id="${id}" data-mes="1" aria-label="Escolher mês">${mesesOrd().map(k=>`<option value="${k}" ${k===S.cur?'selected':''}>${esc(mlabel(k))}</option>`).join('')}${pode()?'<option value="+">Importar outro mês…</option>':''}</select>`;
 
 const NAV=[['dia','Dia'],['semana','Semana'],['mes','Mês'],['equipe','Equipe e áreas']];
 function renderNav(){
   const na=ausentes(D()).length;
-  $('#nav').innerHTML=NAV.map(([k,l])=>`<button type="button" data-act="view" data-v="${k}" ${view===k?'aria-current="page"':''}>${I(IC[k])}<span>${l}</span>${k==='dia'&&na?`<span class="cnt">${na}</span>`:''}</button>`).join('');
+  if(!pode()&&view==='equipe')view='dia';
+  $('#b-imp').hidden=!pode();$('#b-undo').hidden=!pode();
+  $('#nav').innerHTML=NAV.filter(n=>pode()||n[0]!=='equipe').map(([k,l])=>`<button type="button" data-act="view" data-v="${k}" ${view===k?'aria-current="page"':''}>${I(IC[k])}<span>${l}</span>${k==='dia'&&na?`<span class="cnt">${na}</span>`:''}</button>`).join('');
   $('#b-undo').disabled=!hist.length;
 }
 
@@ -396,9 +401,9 @@ function turnoHTML(tk){
   esq+=falta.length?`<div class="cov no">${I(IC.alerta)}<div>Sem cobertura: ${falta.map(a=>`<span class="tag no">${esc(a)}</span>`).join(' ')}</div></div>`:`<div class="cov ok">${I(IC.escudo)}<div>Todas as ${S.areas.length} áreas cobertas${dup.length?` · ${dup.length} em dobro`:''}</div></div>`;
   return `<section class="panel" id="t-${tk}">
   <header><div style="display:flex;gap:12px;align-items:center"><span class="ib ${tk==='manha'?'':'orange'}">${I(tk==='manha'?IC.dia:IC.lua)}</span><div><h2>${esc(T.nome)}</h2><span class="mute n" style="font-size:15px">${esc(T.ini)} às ${esc(T.fim)} · ${dur(c.total)}</span></div></div>
-   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="sw" title="Quantas vezes a ordem se repete no turno">${[1,2,3,4].map(v=>`<button data-act="voltas" data-t="${tk}" data-v="${v}" aria-pressed="${v===t.voltas}">${v===1?'1 volta':v}</button>`).join('')}</div><button class="btn sm ${ed?'on':''}" data-act="editar" data-t="${tk}">${I(ed?IC.ok:IC.edit)}${ed?'Pronto':'Editar escala'}</button></div></header>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="sw" title="Quantas vezes a ordem se repete no turno">${[1,2,3,4].map(v=>`<button data-act="voltas" data-t="${tk}" data-v="${v}" aria-pressed="${v===t.voltas}">${v===1?'1 volta':v}</button>`).join('')}</div>${pode()?`<button class="btn sm ${ed?'on':''}" data-act="editar" data-t="${tk}">${I(ed?IC.ok:IC.edit)}${ed?'Pronto':'Editar escala'}</button>`:''}</div></header>
   <div class="tgrid"><div>${esq}</div><div>
-    <div class="lb">Ordem do DP${t.dp?'':' · automática'}<span>Arraste para reordenar</span></div>
+    <div class="lb">Ordem do DP${!pode()&&Sync.temAjuste(tk)?' · ajuste só seu':t.dp?'':' · automática'}${!pode()&&Sync.temAjuste(tk)?`<button class="btn sm bare" data-act="limpaAj" data-t="${tk}">Voltar à ordem da escala</button>`:'<span>Arraste para reordenar</span>'}</div>
     <div class="pool drop" data-zone="pool" data-t="${tk}">${pool.length?pool.map(n=>`<span class="pc" draggable="true" data-drag="pool" data-t="${tk}" data-nome="${esc(n)}" data-act="dpAdd" title="Arraste ou toque para incluir">${esc(n)}${I(IC.plus)}</span>`).join(''):'<span style="padding:0 6px">Todos no DP. Arraste um nome para cá para tirar.</span>'}</div>
     <ol class="ord drop" data-zone="dp" data-t="${tk}">${dp.map((n,i)=>`<li class="kc" draggable="true" data-drag="dp" data-t="${tk}" data-nome="${esc(n)}"><span class="o">${i+1}</span><i class="dot" style="background:${tom(t,n).bg}"></i><span class="nm">${esc(n)}</span><button aria-label="Subir" data-act="up" data-t="${tk}" data-i="${i}">${I(IC.up)}</button><button aria-label="Descer" data-act="down" data-t="${tk}" data-i="${i}">${I(IC.down)}</button><button aria-label="Tirar do DP" data-act="out" data-t="${tk}" data-i="${i}">${I(IC.x)}</button></li>`).join('')||'<p class="vz" style="padding:10px">Arraste os analistas para cá.</p>'}</ol>
     ${c.slots.length?`<ul class="slots">${c.slots.map(s=>`<li class="${h&&m>=s.ini&&m<=s.fim?'ag':''}"><time>${hm(s.ini)}</time><span class="ate">até ${hm(s.fim)}</span><b><i style="background:${tom(t,s.nome).bg}"></i>${esc(s.nome)}</b><span class="n mute">${dur(s.d)}</span></li>`).join('')}</ul>
@@ -406,8 +411,8 @@ function turnoHTML(tk){
   </div></div></section>`;
 }
 function diaHTML(){
-  return heroHTML()+weekHTML()+tilesHTML()+rodizioHTML()+ausHTML()+TK.map(turnoHTML).join('')+
-  `<div style="display:flex;justify-content:flex-end"><select class="msel" id="copiarDe" aria-label="Copiar escala de outro dia" style="font-weight:500"><option value="">Copiar a escala de outro dia…</option>${DIAS().map((x,i)=>i===S.sel?'':`<option value="${i}">${esc(curto(x))}</option>`).join('')}</select></div>`;
+  return heroHTML()+weekHTML()+tilesHTML()+rodizioHTML()+ausHTML()+(pode()?'':`<p class="vnote">${I(IC.edit)}<span>Você está vendo a escala da equipe. Mudar a ordem ou as voltas do DP vale só neste aparelho, para você copiar o horário.</span><button class="btn sm" data-act="nuvem">Entrar para editar</button></p>`)+TK.map(turnoHTML).join('')+(pode()?'':'<!--')+
+  `<div style="display:flex;justify-content:flex-end"><select class="msel" id="copiarDe" aria-label="Copiar escala de outro dia" style="font-weight:500"><option value="">Copiar a escala de outro dia…</option>${DIAS().map((x,i)=>i===S.sel?'':`<option value="${i}">${esc(curto(x))}</option>`).join('')}</select></div>`+(pode()?'':'-->')+``;
 }
 
 const CS='border:1px solid #9a9a9a;padding:2px 6px;font:11px Calibri,Arial,sans-serif;white-space:nowrap;';
@@ -452,7 +457,7 @@ function mesHTML(){
   const foot=`<tfoot><tr><td class="nm">Na manhã</td>${conta('manha')}</tr><tr><td class="nm">Na tarde</td>${conta('tarde')}</tr><tr><td class="nm">Ausentes</td>${ds.map((d,j)=>`<td class="${colCls(j)}" style="color:var(--mute)">${ausentes(d).length}</td>`).join('')}</tr></tfoot>`;
   const fer=P.filter(p=>p.cod.includes('FS'));
   return `<div class="ph"><div><h1>${esc(mlabel(S.cur))}</h1><p>${P.length} pessoas · ${ds.length} dias${fer.length?` · de férias no mês: ${esc(fer.map(p=>p.nome).join(', '))}`:''}. Toque num dia para abrir a escala dele.</p></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap">${msel('mesMes')}<button class="btn" data-act="importar">${I(IC.up2)}Importar mês</button>${mesesOrd().length>1?`<button class="btn ic" data-act="rmMes" aria-label="Apagar este mês" title="Apagar este mês">${I(IC.trash)}</button>`:''}</div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${msel('mesMes')}${pode()?`<button class="btn" data-act="importar">${I(IC.up2)}Importar mês</button>`:''}${pode()&&mesesOrd().length>1?`<button class="btn ic" data-act="rmMes" aria-label="Apagar este mês" title="Apagar este mês">${I(IC.trash)}</button>`:''}</div></div>
   <section class="panel"><header><div class="sw">${[['todos','Todos'],['manha','Manhã'],['tarde','Tarde'],['sup','Suporte']].map(([k,l])=>`<button data-act="filtro" data-v="${k}" aria-pressed="${filtro===k}">${l}</button>`).join('')}</div>
    <div class="leg"><span><i style="background:var(--blue-bg)"></i>Manhã</span><span><i style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line2)"></i>Tarde</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--ink)"></i>Trocou de turno</span><span><i style="background:var(--ink)"></i>F folga</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--ink)"></i>C compensação</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--ink)"></i>FER feriado</span><span><i style="background:repeating-linear-gradient(135deg,var(--line2) 0 3px,transparent 3px 6px)"></i>Férias</span></div></header>
   <div class="tw"><table class="mg">${head}<tbody>${body}</tbody>${foot}</table></div></section>
@@ -547,10 +552,11 @@ $('#dlg').addEventListener('close',()=>{
   else if(v==='rm'){const k=S.cur;commit(()=>{delete S.meses[k];S.cur=mesesOrd()[0];S.sel=0});toast(mlabel(k)+' apagado')}
 });
 
-function mexer(tk,fn){commit(()=>{const t=D()[tk],l=dpLista(t);fn(l);t.dp=l})}
+function mexer(tk,fn){if(!pode())return Sync.ajustar(tk,c=>fn(c.dp));commit(()=>{const t=D()[tk],l=dpLista(t);fn(l);t.dp=l})}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,tk=b.dataset.t,i=+b.dataset.i;
+  if(!pode()&&SO_EDITOR.has(a)){toast('Entre para editar a escala');Sync.abrir();return}
   if(a==='view'){view=b.dataset.v;render();scrollTo({top:0})}
   else if(a==='dia'){S.sel=i;save();render()}
   else if(a==='hoje'){if(irHoje()){save();render()}else toast('Hoje não está em nenhum mês guardado')}
@@ -568,7 +574,8 @@ document.addEventListener('click',e=>{
   else if(a==='addA')commit(()=>D()[tk].an.push({nome:'',areas:''}));
   else if(a==='rmA')commit(()=>{const t=D()[tk],n=t.an[i].nome;t.an.splice(i,1);if(t.dp)t.dp=t.dp.filter(x=>x!==n)});
   else if(a==='modelo'){if(!modelo(D()[tk].an.length).length)return toast('Sem modelo para essa quantidade');commit(()=>aplicaModelo(D()[tk]));toast('Áreas distribuídas pelo modelo')}
-  else if(a==='voltas')commit(()=>D()[tk].voltas=+b.dataset.v);
+  else if(a==='voltas'){if(!pode())Sync.ajustar(tk,c=>c.voltas=+b.dataset.v);else commit(()=>D()[tk].voltas=+b.dataset.v)}
+  else if(a==='limpaAj')Sync.limpaAjuste(tk);
   else if(a==='dpAdd')mexer(tk,l=>l.push(b.dataset.nome));
   else if(a==='up'&&i>0)mexer(tk,l=>l.splice(i-1,0,l.splice(i,1)[0]));
   else if(a==='down')mexer(tk,l=>{if(i<l.length-1)l.splice(i+1,0,l.splice(i,1)[0])});
@@ -589,6 +596,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target,ds=el.dataset;
+  if(!pode()&&(el.id==='copiarDe'||ds.f||ds.cfg||ds.mod||ds.hr||(ds.mes&&el.value==='+'))){if(ds.mes)el.value=S.cur;toast('Entre para editar a escala');render();return}
   if(ds.mes){if(el.value==='+'){el.value=S.cur;$('#arq').click()}else{S.cur=el.value;const h=DIAS().findIndex(d=>d.datas.includes(hojeISO()));S.sel=h<0?0:h;save();render();toast(mlabel(S.cur))}}
   else if(el.id==='copiarDe'&&el.value!==''){const src=DIAS()[+el.value];commit(()=>{const d=D();for(const k of TK)d[k]=structuredClone(src[k])});toast('Escala copiada de '+curto(src))}
   else if(ds.f){commit(()=>{const t=D()[ds.t],row=t[ds.k][+ds.i];let v=el.value.trim();
@@ -631,8 +639,11 @@ Sync=(()=>{
   const COL='escala',META='_versao',SK=KEY+'-nuvem';
   let auth=null,token=null,tokenEnd=0,st={base:{},known:{},ok:false},estado='off',ultimo=0,timer=0,ocupado=null,denovo=false,pendRender=false,msg='';
   try{auth=JSON.parse(localStorage.getItem(SK+'-auth'))}catch(e){}
-  try{const x=JSON.parse(localStorage.getItem(SK));if(x&&auth&&x.uid===auth.uid)st={base:x.base||{},known:x.known||{},ok:!!x.ok}}catch(e){}
-  const guarda=()=>{try{localStorage.setItem(SK,JSON.stringify({...st,uid:auth&&auth.uid}))}catch(e){}};
+  const quem=()=>auth?auth.uid:'publico';
+  try{const x=JSON.parse(localStorage.getItem(SK));if(x&&x.uid===quem())st={base:x.base||{},known:x.known||{},ok:!!x.ok}}catch(e){}
+  const guarda=()=>{try{localStorage.setItem(SK,JSON.stringify({...st,uid:quem()}))}catch(e){}};
+  let ajuste={};try{ajuste=JSON.parse(localStorage.getItem(KEY+'-ajuste'))||{}}catch(e){}
+  const guardaAj=()=>{try{localStorage.setItem(KEY+'-ajuste',JSON.stringify(ajuste))}catch(e){}};
   const erro=(c,m,h)=>Object.assign(Error(m||c),{code:c,http:h});
   async function req(url,body,bearer,method='POST'){
     let r;
@@ -643,6 +654,7 @@ Sync=(()=>{
     throw erro(e.status||(e.message||'').split(' ')[0]||'HTTP'+r.status,e.message,r.status);
   }
   async function bearer(){
+    if(!auth)return null;
     if(token&&Date.now()<tokenEnd-60000)return token;
     try{const j=await req(TOK+'?key='+cfg.apiKey,{grant_type:'refresh_token',refresh_token:auth.rt});
       token=j.id_token;tokenEnd=Date.now()+j.expires_in*1000;
@@ -691,6 +703,19 @@ Sync=(()=>{
     }
     return out;
   }
+  function recalcula(){
+    const m={...st.base};
+    for(const id in ajuste){if(!m[id])continue;try{const d=JSON.parse(m[id]);for(const tk in ajuste[id])if(d[tk])Object.assign(d[tk],ajuste[id][tk]);m[id]=JSON.stringify(d)}catch(e){}}
+    if(aplica(m)){hist=[];salvaLocal();repinta()}
+  }
+  async function receberLeitor(meta,todos){
+    const mud=Object.keys(meta).filter(id=>todos||!st.known[id]||!mesmo(st.known[id].v,meta[id])),sumiu=Object.keys(st.known).filter(id=>!(id in meta));
+    if(!mud.length&&!sumiu.length&&st.ok)return;
+    const got=mud.length?await baixar(mud):{};
+    for(const id of mud){const g=got[id];if(!g||g.j==null)continue;st.base[id]=g.j;st.known[id]={u:g.u,v:meta[id]}}
+    for(const id of sumiu){delete st.base[id];delete st.known[id]}
+    const primeira=!st.ok;st.ok=true;guarda();recalcula();if(primeira&&irHoje()){salvaLocal();render()}
+  }
   async function receber(meta){
     const mud=Object.keys(meta).filter(id=>!st.known[id]||!mesmo(st.known[id].v,meta[id]));
     const sumiu=Object.keys(st.known).filter(id=>!(id in meta));
@@ -721,16 +746,17 @@ Sync=(()=>{
     }
   }
   async function ciclo(lanca){
-    if(!on||!auth)return;
+    if(!on)return;
     if(ocupado){denovo=true;return ocupado}
     ocupado=(async()=>{
       try{
         if(estado!=='envio'){estado='sync';pinta()}
         const meta=await lerMeta();
+        if(!auth){await receberLeitor(meta,!st.ok);estado='ok';ultimo=Date.now();msg='';return}
         if(!st.ok){
           const ids=Object.keys(meta);
           if(ids.length){const all=await baixar(ids),m={};for(const id in all){if(all[id].j==null)continue;m[id]=all[id].j;st.known[id]={u:all[id].u,v:meta[id]}}
-            st.base={...m};if(aplica(m)){hist=[];salvaLocal();repinta()}toast('Escala da equipe carregada')}
+            st.base={...m};if(aplica(m)){hist=[];irHoje();salvaLocal();repinta()}toast('Escala da equipe carregada')}
           else{st.base={};st.known={}}
           st.ok=true;guarda();
         }else await receber(meta);
@@ -750,22 +776,22 @@ Sync=(()=>{
     localStorage.setItem(SK+'-auth',JSON.stringify(auth));st={base:{},known:{},ok:false};guarda();
     await ciclo(true);
   }
-  function sair(){auth=null;token=null;try{localStorage.removeItem(SK+'-auth')}catch(e){}st={base:{},known:{},ok:false};guarda();estado='off';pinta()}
-  const TXT={off:'Entrar na nuvem',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Erro na nuvem'};
+  function sair(){auth=null;token=null;try{localStorage.removeItem(SK+'-auth')}catch(e){}st={base:{},known:{},ok:false};guarda();estado='off';pinta();render();setTimeout(()=>ciclo(),50)}
+  const TXT={off:'Entrar para editar',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Erro na nuvem'};
   function pinta(){
     const b=document.getElementById('nuvem');if(!b)return;b.hidden=!on;
-    const e=auth?estado:'off';b.dataset.st=e;b.querySelector('span').textContent=auth&&e==='ok'?'Sincronizado':TXT[e];
-    b.title=auth?(auth.email+(ultimo?' · última sincronização '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Entrar para ver e editar a escala da equipe';
+    const e=estado;b.dataset.st=auth?e:(e==='ok'?'ver':e);b.querySelector('span').textContent=!auth?(e==='rede'?'Sem internet':'Entrar para editar'):TXT[e];
+    b.title=auth?(auth.email+(ultimo?' · última sincronização '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Você está vendo a escala da equipe. Entre para editar.';
   }
   const ERR={INVALID_LOGIN_CREDENTIALS:'E-mail ou senha errados.',EMAIL_NOT_FOUND:'E-mail ou senha errados.',INVALID_PASSWORD:'E-mail ou senha errados.',INVALID_EMAIL:'Esse e-mail não é válido.',USER_DISABLED:'Essa conta foi desativada.',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Espere alguns minutos.',REDE:'Sem internet. Tente de novo.',PERMISSION_DENIED:'O login funcionou, mas o banco recusou. Confira as regras do Firestore.'};
   function abrir(){
     const dl=$('#dlg');
     if(!auth){
-      dl.innerHTML=`<form id="f-login"><h2>Entrar na nuvem</h2><p>Quem entra vê e edita a mesma escala, e as mudanças aparecem para todos em até 30 segundos.</p>
+      dl.innerHTML=`<form id="f-login"><h2>Entrar para editar</h2><p>Sem login, você vê a escala da equipe e pode ajustar o DP só no seu aparelho. Com login, você importa meses e edita a escala para todos.</p>
       <label class="lb" for="l-em" style="margin:0 0 4px">E-mail</label><input class="in" id="l-em" type="email" autocomplete="username" required style="margin-bottom:10px">
       <label class="lb" for="l-pw" style="margin:0 0 4px">Senha</label><input class="in" id="l-pw" type="password" autocomplete="current-password" required>
       <p id="l-err" style="color:var(--red);min-height:1.4em;margin:10px 0"></p>
-      <p style="margin-top:0;font-size:14px">Ao entrar, a escala da equipe substitui a deste aparelho. Se a nuvem estiver vazia, a deste aparelho é enviada para ela.</p>
+      <p style="margin-top:0;font-size:14px">Se a nuvem estiver vazia, a escala deste aparelho é enviada para ela.</p>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-act="fechaDlg">Cancelar</button><button class="btn pri" id="l-ok">Entrar</button></div></form>`;
     }else{
       dl.innerHTML=`<form method="dialog"><h2>Nuvem</h2><p>Conectado como <b style="color:var(--ink)">${esc(auth.email)}</b>.<br>${estado==='ok'?'Tudo sincronizado'+(ultimo?' às '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'.':esc(TXT[estado]||'')}${msg?`<br><span style="color:var(--red)">${esc(msg)}</span>`:''}</p>
@@ -788,9 +814,15 @@ Sync=(()=>{
     $('#dlg').addEventListener('close',()=>{if(pendRender&&!editando()){pendRender=false;render()}});
     setTimeout(()=>ciclo(),50);
   }
-  return{on,agendar,abrir,pinta,sair:()=>{sair();$('#dlg').close();toast('Você saiu da nuvem. A escala fica só neste aparelho.')},agora:()=>{ciclo();$('#dlg').close()},logado:()=>!!auth};
+  function ajustar(tk,fn){
+    const d=D(),id='d_'+d.datas[0],o=(ajuste[id]||(ajuste[id]={})),t=d[tk];
+    const cur={dp:dpLista(t),voltas:t.voltas||2,...(o[tk]||{})};cur.dp=dpLista({...t,dp:cur.dp});fn(cur);
+    o[tk]={dp:cur.dp,voltas:cur.voltas};guardaAj();Object.assign(t,o[tk]);salvaLocal();render();
+  }
+  function temAjuste(tk){const d=D();return !!(d&&ajuste['d_'+d.datas[0]]&&ajuste['d_'+d.datas[0]][tk])}
+  function limpaAjuste(tk){const id='d_'+D().datas[0];if(ajuste[id]){delete ajuste[id][tk];if(!Object.keys(ajuste[id]).length)delete ajuste[id]}guardaAj();recalcula();render();toast('Voltou para a ordem da escala')}
+  return{on,agendar,abrir,pinta,leitor:()=>on&&!auth,ajustar,temAjuste,limpaAjuste,sair:()=>{sair();$('#dlg').close();toast('Você saiu. Continua vendo a escala da equipe.')},agora:()=>{ciclo();$('#dlg').close()},logado:()=>!!auth};
 })();
-
 Sync.pinta();
 let ART=null;
 (async()=>{try{const a=await window.claude?.use?.('artifact');if(a){ART=a;$('#salvar').hidden=false}}catch(e){}})();
