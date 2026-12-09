@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Escala DP: quem tem login (contas criadas por você no Firebase) vê e edita a escala da equipe.
+    // escala/_versao guarda só a hora da última gravação de cada documento.
+    match /escala/{doc} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && doc != '_versao';
+      allow create, update: if request.auth != null && (
+        (doc == '_versao' && request.resource.data.keys().hasOnly(['v']))
+        || (doc != '_versao'
+            && request.resource.data.keys().hasOnly(['j', 't', 'por'])
+            && request.resource.data.j is string
+            && request.resource.data.j.size() < 900000
+            && request.resource.data.t == request.time)
+      );
+    }
+  }
+}

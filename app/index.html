@@ -43,6 +43,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--panel);box-shadow:var(--sh1)}.nav button[aria-current=page] svg{color:var(--blue)}
 .nav .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--orange-bg);color:var(--orange);font-size:13.5px;font-weight:600;display:grid;place-content:center}
 .util button:disabled{opacity:.4;cursor:default}
+#nuvem{position:relative}#nuvem::after{content:"";position:absolute;left:28px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}#nuvem[data-st=ok]::after{background:#22A560}#nuvem[data-st=sync]::after,#nuvem[data-st=envio]::after{background:var(--blue)}#nuvem[data-st=rede]::after,#nuvem[data-st=erro]::after{background:var(--red)}
 main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
 @media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;z-index:5;height:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(16px);overflow-x:auto;border-bottom:1px solid var(--line)}.brand{padding:0 4px 0 0;flex:none}.brand div:last-child{display:none}.nav,.util{display:flex;margin:0;flex:none}.nav button,.util button{width:auto;flex:none;white-space:nowrap;padding:0 12px}.nav .cnt{margin-left:4px}.util button span{display:none}main{padding:16px 14px 60px}}
 </style>
@@ -52,6 +53,7 @@ main{padding:30px 34px 70px 20px;max-width:1380px;width:100%}
   <nav class="nav" id="nav" aria-label="Principal"></nav>
   <div class="util">
     <button type="button" data-act="importar"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Importar mês</span></button>
+    <button type="button" id="nuvem" data-act="nuvem" hidden data-st="off"><svg class="i" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></svg><span>Entrar na nuvem</span></button>
     <button type="button" id="b-undo" data-act="undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button>
     <button type="button" data-act="tema"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Mudar tema</span></button>
     <button type="button" id="salvar" data-act="publicar" hidden><svg class="i" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></svg><span>Salvar na página</span></button>
@@ -234,6 +236,7 @@ dialog p{color:var(--mute);margin:8px 0 14px}dialog textarea{width:100%;min-heig
 {"datas":["2026-12-14"],"manha":{"sup":[["06H","Antonio"],["09H","Juliana"]],"an":[["Raphael","ES + SUF + NOF"],["Michele","BX1 + CZS + SEF + LGS"],["Adriano","NO2 + MTP + OE1"],["Elias","NO1 + NO3 + SU2"]]},"tarde":{"sup":[["13H","Andressa"]],"an":[["Pablo","ES + MTP + SUF + NOF"],["Tiago","BX1 + NO3 + OE1 + SEF"],["Taylissa","NO2 + NO1 + CZS + SU2 + LGS"]]}}
 ]}</script>
 
+<script src="config.js"></script>
 <script>
 {
 const TPL='<!DOCTYPE html>\n'+document.documentElement.outerHTML.replace(/^<html[^>]*>/,m=>m.replace(/\s+data-theme="[^"]*"/,''));
@@ -287,7 +290,8 @@ const MES=()=>S.meses[S.cur],DIAS=()=>MES().dias,D=()=>DIAS()[S.sel];
 const mesesOrd=()=>Object.keys(S.meses).sort();
 function irHoje(){const h=hojeISO();for(const k of mesesOrd()){const i=S.meses[k].dias.findIndex(d=>d.datas.includes(h));if(i>-1){S.cur=k;S.sel=i;return true}}return false}
 
-function save(){S.salvoEm=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var Sync=null;
+function save(){S.salvoEm=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(Sync)Sync.agendar()}
 function commit(fn){hist.push(JSON.stringify(S));if(hist.length>50)hist.shift();fn();save();later()}
 let pend=0;function later(){if(!pend){pend=1;setTimeout(()=>{pend=0;render()},0)}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -539,6 +543,7 @@ $('#dlg').addEventListener('close',()=>{
       const h=S.meses[k].dias.findIndex(d=>d.datas.includes(hojeISO()));S.sel=h<0?0:h;view='mes'});
     toast(`${mlabel(mkey(M.ano,M.mes))} importado`)}
   else if(v==='bk'){try{const n=norm(JSON.parse($('#bk-t').value));if(!n.meses||!n.equipe)throw 0;commit(()=>{S=n});toast('Backup importado')}catch(e){toast('Texto de backup inválido')}}
+  else if(v==='reset'){commit(()=>{S=structuredClone(SEED);view='dia'});toast('Escala original restaurada')}
   else if(v==='rm'){const k=S.cur;commit(()=>{delete S.meses[k];S.cur=mesesOrd()[0];S.sel=0});toast(mlabel(k)+' apagado')}
 });
 
@@ -575,8 +580,12 @@ document.addEventListener('click',e=>{
   else if(a==='exportar')copiar(JSON.stringify(S));
   else if(a==='colar'){$('#dlg').innerHTML=`<form method="dialog"><h2>Colar backup</h2><p>Cole o texto copiado em Copiar backup.</p><textarea id="bk-t"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="bk">Importar</button></div></form>`;$('#dlg').showModal()}
   else if(a==='rmMes'){$('#dlg').innerHTML=`<form method="dialog"><h2>Apagar ${esc(mlabel(S.cur))}?</h2><p>A escala e o DP montados neste mês saem do site. Dá para desfazer logo em seguida.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="rm" style="background:var(--red)">Apagar</button></div></form>`;$('#dlg').showModal()}
-  else if(a==='reset')commit(()=>{S=structuredClone(SEED);view='dia';toast('Escala original restaurada')});
+  else if(a==='reset'){$('#dlg').innerHTML=`<form method="dialog"><h2>Voltar à escala original?</h2><p>Todos os meses guardados saem e volta a semana de exemplo.${Sync&&Sync.logado()?' Isso vale para todos que usam a nuvem.':''} Dá para desfazer logo em seguida.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="reset" style="background:var(--red)">Voltar ao original</button></div></form>`;$('#dlg').showModal()}
   else if(a==='publicar')publicar();
+  else if(a==='nuvem')Sync.abrir();
+  else if(a==='sairNuvem')Sync.sair();
+  else if(a==='syncAgora')Sync.agora();
+  else if(a==='fechaDlg')$('#dlg').close();
 });
 document.addEventListener('change',e=>{
   const el=e.target,ds=el.dataset;
@@ -612,6 +621,177 @@ document.addEventListener('drop',e=>{
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('#b-undo').click()}});
 setInterval(()=>{if(view==='dia'&&D().datas.includes(hojeISO())&&!document.activeElement?.matches?.('input,textarea,select'))render()},60000);
 
+/* ---------- nuvem (Firebase, via REST) ----------
+   Cada dia vira um documento escala/d_AAAA-MM-DD, cada mês escala/m_AAAA-MM e as configurações escala/config.
+   escala/_versao guarda a hora da última gravação de cada documento: é o único documento lido a cada 30 s. */
+Sync=(()=>{
+  const cfg=window.ED_CLOUD||{},on=!!(cfg.apiKey&&cfg.projectId);
+  const API=(cfg.emuDb||'https://firestore.googleapis.com')+'/v1/',RES=`projects/${cfg.projectId}/databases/(default)/documents`;
+  const IDT=(cfg.emuAuth||'https://identitytoolkit.googleapis.com')+'/v1/accounts:',TOK=(cfg.emuAuth||'https://securetoken.googleapis.com')+'/v1/token';
+  const COL='escala',META='_versao',SK=KEY+'-nuvem';
+  let auth=null,token=null,tokenEnd=0,st={base:{},known:{},ok:false},estado='off',ultimo=0,timer=0,ocupado=null,denovo=false,pendRender=false,msg='';
+  try{auth=JSON.parse(localStorage.getItem(SK+'-auth'))}catch(e){}
+  try{const x=JSON.parse(localStorage.getItem(SK));if(x&&auth&&x.uid===auth.uid)st={base:x.base||{},known:x.known||{},ok:!!x.ok}}catch(e){}
+  const guarda=()=>{try{localStorage.setItem(SK,JSON.stringify({...st,uid:auth&&auth.uid}))}catch(e){}};
+  const erro=(c,m,h)=>Object.assign(Error(m||c),{code:c,http:h});
+  async function req(url,body,bearer,method='POST'){
+    let r;
+    try{r=await fetch(url,{method,headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw erro('REDE')}
+    const j=await r.json().catch(()=>({}));
+    if(r.ok)return j;
+    const e=(Array.isArray(j)?j[0]:j).error||{};
+    throw erro(e.status||(e.message||'').split(' ')[0]||'HTTP'+r.status,e.message,r.status);
+  }
+  async function bearer(){
+    if(token&&Date.now()<tokenEnd-60000)return token;
+    try{const j=await req(TOK+'?key='+cfg.apiKey,{grant_type:'refresh_token',refresh_token:auth.rt});
+      token=j.id_token;tokenEnd=Date.now()+j.expires_in*1000;
+      if(j.refresh_token&&j.refresh_token!==auth.rt){auth.rt=j.refresh_token;localStorage.setItem(SK+'-auth',JSON.stringify(auth))}
+      return token}
+    catch(e){if(e.http===400||e.http===401||e.http===403)throw erro('ENTRAR');throw e}
+  }
+  const nomeDoc=id=>RES+'/'+COL+'/'+id;
+  const fp=id=>'v.`'+id+'`';
+  const mesmo=(a,b)=>!!a&&!!b&&Date.parse(a)===Date.parse(b);
+
+  function docs(){
+    const m={config:JSON.stringify({equipe:S.equipe,areas:S.areas,modelos:S.modelos,turnos:S.turnos,regiao:S.regiao,setor:S.setor})};
+    for(const k in S.meses){const M=S.meses[k];m['m_'+k]=JSON.stringify({ano:M.ano,mes:M.mes,pessoas:M.pessoas||null});M.dias.forEach(d=>m['d_'+d.datas[0]]=JSON.stringify(d))}
+    return m;
+  }
+  function aplica(m){
+    const meses={},cur=S.cur,dsel=D()&&D().datas[0];
+    for(const id in m){if(!id.startsWith('m_'))continue;try{const h=JSON.parse(m[id]);meses[id.slice(2)]={ano:h.ano,mes:h.mes,pessoas:h.pessoas||null,dias:[]}}catch(e){}}
+    for(const id in m){if(!id.startsWith('d_'))continue;try{const d=normDia(JSON.parse(m[id])),x=pd(d.datas[0]),k=mkey(x.getFullYear(),x.getMonth());(meses[k]||(meses[k]={ano:x.getFullYear(),mes:x.getMonth(),pessoas:null,dias:[]})).dias.push(d)}catch(e){}}
+    for(const k in meses){if(!meses[k].dias.length)delete meses[k];else meses[k].dias.sort((a,b)=>a.datas[0].localeCompare(b.datas[0]))}
+    if(!Object.keys(meses).length)return false;
+    try{const c=JSON.parse(m.config||'{}');for(const f of ['equipe','areas','modelos','turnos','regiao','setor'])if(c[f]!==undefined)S[f]=c[f]}catch(e){}
+    S.meses=meses;S.cur=meses[cur]?cur:Object.keys(meses).sort().at(-1);
+    const i=dsel?DIAS().findIndex(d=>d.datas[0]===dsel):-1;
+    S.sel=i>-1?i:Math.max(0,Math.min(S.sel,DIAS().length-1));
+    return true;
+  }
+  function mescla(base,mine,theirs){
+    try{const b=base?JSON.parse(base):{},a=JSON.parse(mine),o=JSON.parse(theirs);
+      for(const k of new Set([...Object.keys(b),...Object.keys(a)])){if(JSON.stringify(a[k])===JSON.stringify(b[k]))continue;if(a[k]===undefined)delete o[k];else o[k]=a[k]}
+      return JSON.stringify(o)}catch(e){return mine}
+  }
+  const editando=()=>!!document.querySelector('dialog[open]')||!!(document.activeElement&&document.activeElement.matches('input,textarea,select'));
+  function repinta(){if(editando()){pendRender=true;return}pendRender=false;render()}
+
+  async function lerMeta(){
+    try{const d=await req(API+nomeDoc(META),null,await bearer(),'GET');const f=(d.fields&&d.fields.v&&d.fields.v.mapValue&&d.fields.v.mapValue.fields)||{},o={};for(const k in f)o[k]=f[k].timestampValue;return o}
+    catch(e){if(e.http===404)return{};throw e}
+  }
+  async function baixar(ids){
+    const out={};
+    for(let i=0;i<ids.length;i+=100){
+      const r=await req(API+RES+':batchGet',{documents:ids.slice(i,i+100).map(nomeDoc)},await bearer());
+      for(const x of r)if(x.found){const id=x.found.name.split('/').pop();out[id]={j:x.found.fields&&x.found.fields.j&&x.found.fields.j.stringValue,u:x.found.updateTime}}
+    }
+    return out;
+  }
+  async function receber(meta){
+    const mud=Object.keys(meta).filter(id=>!st.known[id]||!mesmo(st.known[id].v,meta[id]));
+    const sumiu=Object.keys(st.known).filter(id=>!(id in meta));
+    if(!mud.length&&!sumiu.length)return;
+    const got=mud.length?await baixar(mud):{},loc=docs();let mexeu=false;
+    for(const id of mud){const g=got[id];if(!g||g.j==null)continue;const b=st.base[id],mine=loc[id];
+      if(mine===undefined||mine===b)loc[id]=g.j;else loc[id]=mescla(b,mine,g.j);
+      st.base[id]=g.j;st.known[id]={u:g.u,v:meta[id]};mexeu=true}
+    for(const id of sumiu){if(loc[id]===st.base[id])delete loc[id];delete st.base[id];delete st.known[id];mexeu=true}
+    if(mexeu){if(aplica(loc)){hist=[];salvaLocal();repinta()}guarda()}
+  }
+  function salvaLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  async function enviar(tent=0){
+    const loc=docs(),todos=[...Object.keys(loc).filter(id=>loc[id]!==st.base[id]).map(id=>['s',id]),...Object.keys(st.base).filter(id=>!(id in loc)).map(id=>['d',id])];
+    if(!todos.length)return;
+    estado='envio';pinta();
+    for(let i=0;i<todos.length;i+=400){
+      const lote=todos.slice(i,i+400);
+      const writes=lote.map(([t,id])=>{const k=st.known[id];
+        if(t==='d')return k&&k.u?{delete:nomeDoc(id),currentDocument:{updateTime:k.u}}:{delete:nomeDoc(id)};
+        return{update:{name:nomeDoc(id),fields:{j:{stringValue:loc[id]},por:{stringValue:auth.email||''}}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:k&&k.u?{updateTime:k.u}:{exists:false}}});
+      writes.push({update:{name:nomeDoc(META),fields:{}},updateMask:{fieldPaths:lote.filter(x=>x[0]==='d').map(x=>fp(x[1]))},updateTransforms:lote.filter(x=>x[0]==='s').map(x=>({fieldPath:fp(x[1]),setToServerValue:'REQUEST_TIME'}))});
+      let r;
+      try{r=await req(API+RES+':commit',{writes},await bearer())}
+      catch(e){if(/FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED/.test(e.code)&&tent<4){await receber(await lerMeta());return enviar(tent+1)}throw e}
+      lote.forEach(([t,id],n)=>{if(t==='d'){delete st.base[id];delete st.known[id]}else{st.base[id]=loc[id];st.known[id]={u:r.writeResults[n].updateTime,v:r.commitTime}}});
+      guarda();
+    }
+  }
+  async function ciclo(lanca){
+    if(!on||!auth)return;
+    if(ocupado){denovo=true;return ocupado}
+    ocupado=(async()=>{
+      try{
+        if(estado!=='envio'){estado='sync';pinta()}
+        const meta=await lerMeta();
+        if(!st.ok){
+          const ids=Object.keys(meta);
+          if(ids.length){const all=await baixar(ids),m={};for(const id in all){if(all[id].j==null)continue;m[id]=all[id].j;st.known[id]={u:all[id].u,v:meta[id]}}
+            st.base={...m};if(aplica(m)){hist=[];salvaLocal();repinta()}toast('Escala da equipe carregada')}
+          else{st.base={};st.known={}}
+          st.ok=true;guarda();
+        }else await receber(meta);
+        await enviar();
+        estado='ok';ultimo=Date.now();msg='';
+      }catch(e){
+        estado=e.code==='REDE'?'rede':'erro';msg=e.code==='PERMISSION_DENIED'?'O banco recusou o acesso. Confira as regras do Firestore.':(e.message||e.code);
+        if(e.code==='ENTRAR'){sair();toast('A sessão expirou. Entre de novo.')}
+        if(lanca)throw e;
+      }finally{ocupado=null;pinta();if(denovo){denovo=false;setTimeout(()=>ciclo(),300)}}
+    })();
+    return ocupado;
+  }
+  async function entrar(email,senha){
+    const j=await req(IDT+'signInWithPassword?key='+cfg.apiKey,{email,password:senha,returnSecureToken:true});
+    auth={uid:j.localId,email:j.email,rt:j.refreshToken};token=j.idToken;tokenEnd=Date.now()+(+j.expiresIn||3600)*1000;
+    localStorage.setItem(SK+'-auth',JSON.stringify(auth));st={base:{},known:{},ok:false};guarda();
+    await ciclo(true);
+  }
+  function sair(){auth=null;token=null;try{localStorage.removeItem(SK+'-auth')}catch(e){}st={base:{},known:{},ok:false};guarda();estado='off';pinta()}
+  const TXT={off:'Entrar na nuvem',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Erro na nuvem'};
+  function pinta(){
+    const b=document.getElementById('nuvem');if(!b)return;b.hidden=!on;
+    const e=auth?estado:'off';b.dataset.st=e;b.querySelector('span').textContent=auth&&e==='ok'?'Sincronizado':TXT[e];
+    b.title=auth?(auth.email+(ultimo?' · última sincronização '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Entrar para ver e editar a escala da equipe';
+  }
+  const ERR={INVALID_LOGIN_CREDENTIALS:'E-mail ou senha errados.',EMAIL_NOT_FOUND:'E-mail ou senha errados.',INVALID_PASSWORD:'E-mail ou senha errados.',INVALID_EMAIL:'Esse e-mail não é válido.',USER_DISABLED:'Essa conta foi desativada.',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Espere alguns minutos.',REDE:'Sem internet. Tente de novo.',PERMISSION_DENIED:'O login funcionou, mas o banco recusou. Confira as regras do Firestore.'};
+  function abrir(){
+    const dl=$('#dlg');
+    if(!auth){
+      dl.innerHTML=`<form id="f-login"><h2>Entrar na nuvem</h2><p>Quem entra vê e edita a mesma escala, e as mudanças aparecem para todos em até 30 segundos.</p>
+      <label class="lb" for="l-em" style="margin:0 0 4px">E-mail</label><input class="in" id="l-em" type="email" autocomplete="username" required style="margin-bottom:10px">
+      <label class="lb" for="l-pw" style="margin:0 0 4px">Senha</label><input class="in" id="l-pw" type="password" autocomplete="current-password" required>
+      <p id="l-err" style="color:var(--red);min-height:1.4em;margin:10px 0"></p>
+      <p style="margin-top:0;font-size:14px">Ao entrar, a escala da equipe substitui a deste aparelho. Se a nuvem estiver vazia, a deste aparelho é enviada para ela.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-act="fechaDlg">Cancelar</button><button class="btn pri" id="l-ok">Entrar</button></div></form>`;
+    }else{
+      dl.innerHTML=`<form method="dialog"><h2>Nuvem</h2><p>Conectado como <b style="color:var(--ink)">${esc(auth.email)}</b>.<br>${estado==='ok'?'Tudo sincronizado'+(ultimo?' às '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'.':esc(TXT[estado]||'')}${msg?`<br><span style="color:var(--red)">${esc(msg)}</span>`:''}</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" data-act="sairNuvem">Sair</button><button type="button" class="btn" data-act="syncAgora">Sincronizar agora</button><button class="btn pri" value="cancel">Fechar</button></div></form>`;
+    }
+    dl.showModal();
+  }
+  document.addEventListener('submit',async e=>{
+    if(e.target.id!=='f-login')return;e.preventDefault();
+    const b=$('#l-ok');b.disabled=true;b.textContent='Entrando…';$('#l-err').textContent='';
+    try{await entrar($('#l-em').value.trim(),$('#l-pw').value);$('#dlg').close();toast('Conectado à nuvem')}
+    catch(err){$('#l-err').textContent=ERR[err.code]||('Não deu certo: '+(err.message||err.code));b.disabled=false;b.textContent='Entrar';if(auth&&!st.ok)sair()}
+  });
+  function agendar(){if(!on||!auth||!st.ok)return;clearTimeout(timer);timer=setTimeout(()=>ciclo(),700)}
+  if(on){
+    setInterval(()=>{if(document.visibilityState==='visible')ciclo();if(pendRender&&!editando()){pendRender=false;render()}},30000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ciclo()});
+    window.addEventListener('online',()=>ciclo());
+    document.addEventListener('focusout',()=>setTimeout(()=>{if(pendRender&&!editando()){pendRender=false;render()}},50));
+    $('#dlg').addEventListener('close',()=>{if(pendRender&&!editando()){pendRender=false;render()}});
+    setTimeout(()=>ciclo(),50);
+  }
+  return{on,agendar,abrir,pinta,sair:()=>{sair();$('#dlg').close();toast('Você saiu da nuvem. A escala fica só neste aparelho.')},agora:()=>{ciclo();$('#dlg').close()},logado:()=>!!auth};
+})();
+
+Sync.pinta();
 let ART=null;
 (async()=>{try{const a=await window.claude?.use?.('artifact');if(a){ART=a;$('#salvar').hidden=false}}catch(e){}})();
 async function publicar(){
