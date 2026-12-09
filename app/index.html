@@ -361,7 +361,7 @@ const agoraMin=()=>{const x=new Date();return x.getHours()*60+x.getMinutes()};
 function slotAgora(tk,t){const c=calc(tk,t);let m=agoraMin();if(m<c.a)m+=1440;const i=c.slots.findIndex((s,j)=>m>=s.ini&&(m<s.fim||(j===c.slots.length-1&&m<=s.fim)));return{c,i,m}}
 const msel=id=>`<select class="msel" id="${id}" data-mes="1" aria-label="Escolher mês">${mesesOrd().map(k=>`<option value="${k}" ${k===S.cur?'selected':''}>${esc(mlabel(k))}</option>`).join('')}${pode()?'<option value="+">Importar outro mês…</option>':''}</select>`;
 
-const NAV=[['dia','Dia'],['semana','Semana'],['mes','Mês'],['equipe','Equipe e áreas']];
+const NAV=[['dia','Dia'],['semana','Planilha'],['mes','Mês'],['equipe','Equipe e áreas']];
 function renderNav(){
   const na=ausentes(D()).length;
   if(!pode()&&view==='equipe')view='dia';
@@ -446,26 +446,26 @@ function blocoDia(d){const r=[[cel(tituloXls(d),'#ff0000',{span:1,c:1,b:1})]];
     t.sup.forEach(s=>r.push([cel('SUPORTE '+s.hora,'#ffff00',{b:1}),cel((s.nome||'').toUpperCase(),'#ffff00',{b:1})]));
     r.push([cel('ANALISTA','#d9d9d9',{b:1}),cel('ÁREA','#d9d9d9',{b:1})]);t.an.forEach(a=>r.push([cel((a.nome||'').toUpperCase(),'#fff'),cel(areasDe(a.areas).join(' + '),'#fff')]))}return r}
 const semDias=()=>{const st=Math.floor(S.sel/7)*7;return DIAS().slice(st,st+7)};
-function semanaTable(gap){const bl=semDias().map(blocoDia),L=Math.max(...bl.map(b=>b.length)),sep=gap?'<td style="width:14px;min-width:14px;padding:0;border:0;background:transparent"></td>':'';let h='<table id="tsem">';for(let i=0;i<L;i++)h+='<tr>'+bl.map(b=>b[i]?b[i].join(''):'<td></td><td></td>').join(sep)+'</tr>';return h+'</table>'}
-function semanaTSV(){const bl=semDias().map(d=>{const r=[[tituloXls(d),'']];for(const k of TK){const t=d[k];r.push([`${S.turnos[k].nome.toUpperCase()} - ${S.regiao}`,''],[S.setor.toUpperCase(),'']);t.sup.forEach(s=>r.push(['SUPORTE '+s.hora,(s.nome||'').toUpperCase()]));r.push(['ANALISTA','ÁREA']);t.an.forEach(a=>r.push([(a.nome||'').toUpperCase(),areasDe(a.areas).join(' + ')]))}return r});
-  const L=Math.max(...bl.map(b=>b.length)),o=[];for(let i=0;i<L;i++)o.push(bl.map(b=>(b[i]||['','']).join('\t')).join('\t'));return o.join('\n')}
-const CURTO={DSR:'folga',COM:'compensação',FF:'feriado',FS:'férias'};
+const semanas=()=>{const ds=DIAS(),o=[];for(let i=0;i<ds.length;i+=7)o.push(ds.slice(i,i+7));return o};
+function semanaTable(gap){
+  const sep=gap?'<td style="width:14px;min-width:14px;padding:0;border:0;background:transparent"></td>':'',sem=semanas(),n=Math.max(...sem.map(w=>w.length));let h='<table id="tsem">';
+  sem.forEach((w,wi)=>{const bl=w.map(blocoDia),L=Math.max(...bl.map(b=>b.length));
+    if(wi)h+=gap?`<tr><td colspan="${n*3}" style="height:16px;border:0;background:transparent"></td></tr>`:`<tr>${'<td></td>'.repeat(n*2)}</tr>`;
+    for(let i=0;i<L;i++)h+='<tr>'+bl.map(b=>b[i]?b[i].join(''):'<td></td><td></td>').join(sep)+'</tr>'});
+  return h+'</table>';
+}
+function semanaTSV(){
+  const linhas=[];
+  semanas().forEach((w,wi)=>{const bl=w.map(d=>{const r=[[tituloXls(d),'']];for(const k of TK){const t=d[k];r.push([`${S.turnos[k].nome.toUpperCase()} - ${S.regiao}`,''],[S.setor.toUpperCase(),'']);t.sup.forEach(s=>r.push(['SUPORTE '+s.hora,(s.nome||'').toUpperCase()]));r.push(['ANALISTA','ÁREA']);t.an.forEach(a=>r.push([(a.nome||'').toUpperCase(),areasDe(a.areas).join(' + ')]))}return r});
+    if(wi)linhas.push('');
+    const L=Math.max(...bl.map(b=>b.length));for(let i=0;i<L;i++)linhas.push(bl.map(b=>(b[i]||['','']).join('\t')).join('\t'))});
+  return linhas.join('\n');
+}
 function semanaHTML(){
-  const ds=semDias(),h=hojeISO(),st=Math.floor(S.sel/7)*7,nw=Math.ceil(DIAS().length/7);
-  const cel=(d,tk)=>{const t=d[tk],sup=t.sup.filter(x=>x.nome);
-    return `<div class="sc" data-l="${esc(S.turnos[tk].nome)}">${sup.length?`<div class="ssup">${I(IC.fone)}${sup.map(x=>`<span><em>${esc(x.hora)}</em>${esc(x.nome)}</span>`).join('')}</div>`:''}
-      <div class="sps">${t.an.map(x=>`<span class="sp"><b>${esc(x.nome)}</b><small>${areasDe(x.areas).map(v=>`<i>${esc(v)}</i>`).join('')||'sem área'}</small></span>`).join('')||'<span class="vz">Ninguém</span>'}</div></div>`};
-  const linhas=ds.map((d,j)=>{const x=pd(d.datas[0]),w=x.getDay(),aus=ausentes(d),i=st+j;
-    return `<div class="sr ${d.datas.includes(h)?'hj':''} ${i===S.sel?'on':''}">
-      <button class="sd" data-act="irData" data-d="${d.datas[0]}" title="Abrir ${esc(titulo(d))}"><b>${d.datas.map(y=>pd(y).getDate()).join('·')}</b><span>${d.datas.map(y=>WS[pd(y).getDay()]).join('/')}${d.datas.includes(h)?' · hoje':''}</span></button>
-      ${cel(d,'manha')}${cel(d,'tarde')}
-      <div class="sc sf" data-l="Fora">${aus.length?aus.map(a=>`<span><b>${esc(a.n)}</b> ${esc(CURTO[a.cod]||'fora da escala')}</span>`).join(''):'<span class="vz">Equipe completa</span>'}</div></div>`}).join('');
-  return `<div class="ph"><div><h1>Semana</h1><p>${esc(curto(ds[0]))} a ${esc(curto(ds.at(-1)))} · ${esc(mlabel(S.cur))}, semana ${Math.floor(S.sel/7)+1} de ${nw}</p></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ic" data-act="semAnt" aria-label="Semana anterior" ${st?'':'disabled'}>${I(IC.l)}</button><button class="btn ic" data-act="semProx" aria-label="Próxima semana" ${st+7<DIAS().length?'':'disabled'}>${I(IC.r)}</button>${msel('mesSem')}</div></div>
-  <section class="panel"><header><div class="sw">${[['quadro','Quadro'],['planilha','Planilha']].map(([k,l])=>`<button data-act="semModo" data-v="${k}" aria-pressed="${semModo===k}">${l}</button>`).join('')}</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="dpSemana">${I(IC.copy)}Copiar DP da semana</button><button class="btn sm pri" data-act="copiarSemana">${I(IC.copy)}Copiar para o Excel</button></div></header>
-  ${semModo==='quadro'?`<div class="sem"><div class="sh"><span></span><span><i class="m"></i>Manhã <small>${esc(S.turnos.manha.ini)}–${esc(S.turnos.manha.fim)}</small></span><span><i class="t"></i>Tarde <small>${esc(S.turnos.tarde.ini)}–${esc(S.turnos.tarde.fim)}</small></span><span>Fora</span></div>${linhas}</div><div class="offcopy" aria-hidden="true">${semanaTable()}</div>`
-   :`<div class="pad"><div class="xls">${semanaTable(true)}</div><p class="mute" style="font-size:14px;margin-top:10px">É assim que a semana vai para o Excel (lá sem o espaço entre os dias).</p></div>`}</section>`}
+  const ds=DIAS();
+  return `<div class="ph"><div><h1>Planilha do mês</h1><p>${esc(mlabel(S.cur))} · ${esc(curto(ds[0]))} a ${esc(curto(ds.at(-1)))}. O Copiar para o Excel leva o mês inteiro, com as cores e as colunas.</p></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${msel('mesSem')}<button class="btn" data-act="dpSemana">${I(IC.copy)}Copiar DP do mês</button><button class="btn pri" data-act="copiarSemana">${I(IC.copy)}Copiar para o Excel</button></div></div>
+  <section class="panel"><div class="pad" style="padding-top:18px"><div class="xls">${semanaTable(true)}</div></div></section>`}
 
 /* ---------- mês ---------- */
 function pessoasDoMes(){
@@ -603,7 +603,6 @@ document.addEventListener('click',e=>{
   else if(a==='irData'){for(const k of mesesOrd()){const j=S.meses[k].dias.findIndex(d=>d.datas.includes(b.dataset.d));if(j>-1){S.cur=k;S.sel=j;view='dia';save();render();scrollTo({top:0});return}}toast('Esse dia não está na escala')}
   else if(a==='ir'){document.getElementById(b.dataset.go)?.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='filtro'){filtro=b.dataset.v;render()}
-  else if(a==='semModo'){semModo=b.dataset.v;render()}
   else if(a==='editar'){edit[tk]=!edit[tk];render()}
   else if(a==='undo'){if(hist.length){S=JSON.parse(hist.pop());save();render();toast('Desfeito')}}
   else if(a==='tema'){const r=document.documentElement,n=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem(KEY+'-tema',n)}catch(x){}}
@@ -622,7 +621,7 @@ document.addEventListener('click',e=>{
   else if(a==='copiar')copiar(textoDP(tk,D()[tk]));
   else if(a==='copiarDia')copiar(textoDia(D()));
   else if(a==='copiarSemana')copiar(semanaTSV(),semanaTable());
-  else if(a==='dpSemana')copiar(semDias().map(textoDia).join('\n\n———\n\n'));
+  else if(a==='dpSemana')copiar(DIAS().map(textoDia).join('\n\n———\n\n'));
   else if(a==='exportar')copiar(JSON.stringify(S));
   else if(a==='colar'){$('#dlg').innerHTML=`<form method="dialog"><h2>Colar backup</h2><p>Cole o texto copiado em Copiar backup.</p><textarea id="bk-t"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="bk">Importar</button></div></form>`;$('#dlg').showModal()}
   else if(a==='rmMes'){$('#dlg').innerHTML=`<form method="dialog"><h2>Apagar ${esc(mlabel(S.cur))}?</h2><p>A escala e o DP montados neste mês saem do site. Dá para desfazer logo em seguida.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" value="rm" style="background:var(--red)">Apagar</button></div></form>`;$('#dlg').showModal()}
