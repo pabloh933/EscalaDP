@@ -818,7 +818,7 @@ Sync=(()=>{
     await ciclo(true);
   }
   function sair(){auth=null;token=null;try{localStorage.removeItem(SK+'-auth')}catch(e){}st={base:{},known:{},ok:false};guarda();estado='off';pinta();render();setTimeout(()=>ciclo(),50)}
-  const TXT={off:'Entrar para editar',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Erro na nuvem'};
+  const TXT={off:'Entrar para editar',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Entre para editar'};
   function pinta(){
     const b=document.getElementById('nuvem');if(!b)return;b.hidden=!on;
     const e=estado;b.dataset.st=auth?e:(e==='ok'?'ver':e);b.querySelector('span').textContent=!auth?(e==='rede'?'Sem internet':e==='erro'?'Erro na nuvem':'Entrar para editar'):TXT[e];
