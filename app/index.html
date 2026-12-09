@@ -773,7 +773,7 @@ Sync=(()=>{
         await enviar();
         estado='ok';ultimo=Date.now();msg='';
       }catch(e){
-        estado=e.code==='REDE'?'rede':'erro';msg=e.code==='PERMISSION_DENIED'?'O banco recusou o acesso. Confira as regras do Firestore.':(e.message||e.code);
+        estado=e.code==='REDE'?'rede':'erro';msg=e.code==='PERMISSION_DENIED'?(auth?'O banco recusou o acesso. Confira as regras do Firestore.':'O banco não deixa ler sem login. Nas regras do Firestore, a leitura precisa ser "allow read: if true;".'):(e.message||e.code);
         if(e.code==='ENTRAR'){sair();toast('A sessão expirou. Entre de novo.')}
         if(lanca)throw e;
       }finally{ocupado=null;pinta();if(denovo){denovo=false;setTimeout(()=>ciclo(),300)}}
@@ -790,8 +790,8 @@ Sync=(()=>{
   const TXT={off:'Entrar para editar',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Erro na nuvem'};
   function pinta(){
     const b=document.getElementById('nuvem');if(!b)return;b.hidden=!on;
-    const e=estado;b.dataset.st=auth?e:(e==='ok'?'ver':e);b.querySelector('span').textContent=!auth?(e==='rede'?'Sem internet':'Entrar para editar'):TXT[e];
-    b.title=auth?(auth.email+(ultimo?' · última sincronização '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Você está vendo a escala da equipe. Entre para editar.';
+    const e=estado;b.dataset.st=auth?e:(e==='ok'?'ver':e);b.querySelector('span').textContent=!auth?(e==='rede'?'Sem internet':e==='erro'?'Erro na nuvem':'Entrar para editar'):TXT[e];
+    b.title=!auth&&e==='erro'?'Não deu para ler a escala da equipe. '+msg:auth?(auth.email+(ultimo?' · última sincronização '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Você está vendo a escala da equipe. Entre para editar.';
   }
   const ERR={INVALID_LOGIN_CREDENTIALS:'E-mail ou senha errados.',EMAIL_NOT_FOUND:'E-mail ou senha errados.',INVALID_PASSWORD:'E-mail ou senha errados.',INVALID_EMAIL:'Esse e-mail não é válido.',USER_DISABLED:'Essa conta foi desativada.',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Espere alguns minutos.',REDE:'Sem internet. Tente de novo.',PERMISSION_DENIED:'O login funcionou, mas o banco recusou. Confira as regras do Firestore.'};
   function abrir(){
