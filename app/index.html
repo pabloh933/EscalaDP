@@ -285,21 +285,52 @@ const mkey=(a,m)=>a+'-'+p2(m+1);
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const mlabel=k=>{const[a,m]=k.split('-').map(Number);return cap(MS[m-1])+' de '+a};
 
-function normDia(d){if(!d.aus)d.aus={};for(const k of TK){const t=d[k]||(d[k]={});
-  t.sup=(t.sup||[]).map(x=>Array.isArray(x)?{hora:x[0],nome:x[1]}:x);
-  t.an=(t.an||[]).map(x=>Array.isArray(x)?{nome:x[0],areas:x[1]}:x);
-  if(!t.dp)t.dp=null;if(!t.voltas)t.voltas=2}return d}
+/* Confere tudo o que vem de fora (nuvem, backup, arquivo): texto vira texto, número vira número, data tem formato de data.
+   Um valor estranho nunca pode travar a página nem virar código na tela de ninguém. */
+const txt=(v,max=80)=>(typeof v==='string'?v:v==null?'':String(v)).slice(0,max);
+const ehData=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+const ehMes=v=>typeof v==='string'&&/^\d{4}-\d{2}$/.test(v);
+const ehHora=v=>typeof v==='string'&&/^\d{2}:\d{2}$/.test(v);
+const listaTxt=(v,max)=>Array.isArray(v)?v.filter(x=>typeof x==='string').map(x=>x.slice(0,max||80)):null;
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+function normDia(d){
+  if(!obj(d))d={};
+  d.datas=(Array.isArray(d.datas)?d.datas:[]).filter(ehData).slice(0,2);
+  const aus={};if(obj(d.aus))for(const n in d.aus)aus[txt(n)]=txt(d.aus[n],10);d.aus=aus;
+  for(const k of TK){const t=obj(d[k])?d[k]:(d[k]={});
+    t.sup=(Array.isArray(t.sup)?t.sup:[]).slice(0,20).map(x=>Array.isArray(x)?{hora:x[0],nome:x[1]}:obj(x)?x:{}).map(x=>({hora:txt(x.hora,8),nome:txt(x.nome)}));
+    t.an=(Array.isArray(t.an)?t.an:[]).slice(0,40).map(x=>Array.isArray(x)?{nome:x[0],areas:x[1]}:obj(x)?x:{}).map(x=>({nome:txt(x.nome),areas:txt(x.areas,300)}));
+    t.dp=Array.isArray(t.dp)?t.dp.slice(0,40).map(x=>txt(x)):null;
+    t.voltas=Math.min(4,Math.max(1,parseInt(t.voltas,10)||2));
+    for(const f of Object.keys(t))if(!['sup','an','dp','voltas'].includes(f))delete t[f];
+  }
+  for(const f of Object.keys(d))if(!['datas','aus','manha','tarde'].includes(f))delete d[f];
+  return d}
+function normPessoas(v){return Array.isArray(v)?v.filter(obj).slice(0,200).map(p=>({nome:txt(p.nome),full:txt(p.full,120),tipo:p.tipo==='sup'?'sup':'an',horario:txt(p.horario,20),cod:(Array.isArray(p.cod)?p.cod:[]).slice(0,31).map(c=>txt(c,6))})):null}
+function normConfig(c,S){
+  if(!obj(c))return;
+  if(obj(c.equipe)){const a=listaTxt(c.equipe.analistas),b=listaTxt(c.equipe.suporte);if(a&&b)S.equipe={analistas:a,suporte:b}}
+  const ar=listaTxt(c.areas,10);if(ar)S.areas=ar;
+  if(obj(c.modelos)){const m={};for(const k in c.modelos){const l=listaTxt(c.modelos[k],300);if(/^\d{1,2}$/.test(k)&&l)m[k]=l}S.modelos=m}
+  if(obj(c.turnos)&&TK.every(k=>obj(c.turnos[k])&&ehHora(c.turnos[k].ini)&&ehHora(c.turnos[k].fim)))S.turnos={manha:{nome:'Manhã',ini:c.turnos.manha.ini,fim:c.turnos.manha.fim},tarde:{nome:'Tarde',ini:c.turnos.tarde.ini,fim:c.turnos.tarde.fim}};
+  if(typeof c.regiao==='string')S.regiao=txt(c.regiao,30);
+  if(typeof c.setor==='string')S.setor=txt(c.setor,40);
+}
 function norm(s){
   if(!s.modelos)s.modelos=structuredClone(SEED0.modelos);
   if(!s.meses){
-    s.meses={};const old=(s.dias||[]).map(normDia);
+    s.meses={};const old=(Array.isArray(s.dias)?s.dias:[]).map(normDia).filter(d=>d.datas.length);
     for(const d of old){const x=pd(d.datas[0]),k=mkey(x.getFullYear(),x.getMonth());(s.meses[k]||(s.meses[k]={ano:x.getFullYear(),mes:x.getMonth(),pessoas:null,dias:[]})).dias.push(d)}
     if(s.mes&&s.mes.pessoas){const k=mkey(s.mes.ano,s.mes.mes);if(s.meses[k])s.meses[k].pessoas=s.mes.pessoas}
     const sd=old[s.sel||0];
     if(sd){const x=pd(sd.datas[0]);s.cur=mkey(x.getFullYear(),x.getMonth());s.sel=s.meses[s.cur].dias.indexOf(sd)}
     delete s.dias;delete s.mes;
   }
-  for(const k in s.meses)s.meses[k].dias.forEach(normDia);
+  for(const k in s.meses){const M=s.meses[k];if(!ehMes(k)||!obj(M)||!Array.isArray(M.dias)){delete s.meses[k];continue}
+    M.dias=M.dias.map(normDia).filter(d=>d.datas.length);M.pessoas=normPessoas(M.pessoas);M.ano=+k.slice(0,4);M.mes=+k.slice(5)-1;
+    if(!M.dias.length)delete s.meses[k]}
+  const cfg={};normConfig(s,cfg);for(const f of ['equipe','areas','modelos','turnos','regiao','setor'])s[f]=cfg[f]!==undefined?cfg[f]:structuredClone(SEED0[f]);
+  if(!Object.keys(s.meses).length)throw new Error('sem meses');
   if(!s.meses[s.cur])s.cur=Object.keys(s.meses).sort()[0];
   if(!(s.sel>=0&&s.sel<s.meses[s.cur].dias.length))s.sel=0;
   return s;
@@ -345,9 +376,10 @@ function calc(tk,t){
 }
 const corP=n=>{const all=[...S.equipe.analistas,...S.equipe.suporte];let i=all.indexOf(n);if(i<0){i=0;for(const c of String(n))i=(i*31+c.charCodeAt(0))%997}return CORES[i%CORES.length]};
 const SH=[100,70,45,25];function tom(t,n){const i=Math.max(0,dpLista(t).indexOf(n)),p=SH[i%SH.length];return{bg:`color-mix(in oklab,var(--blue) ${p}%,var(--panel))`,fg:p>=60?'#fff':'var(--ink)'}}
-function textoDP(tk,t){const T=S.turnos[tk],c=calc(tk,t);
-  return `${T.nome.toUpperCase()} - ${T.ini} ÀS ${T.fim} - Total ${dur(c.total)}\n\n`+c.slots.map(s=>`• ${hm(s.ini)} ÀS ${hm(s.fim)} - ${s.nome} - ${dur(s.d)}`).join('\n')+`\n\nTotal por pessoa: `+c.nomes.map(n=>`${n} ${dur(c.tot[n])}`).join(' / ')}
-const textoDia=d=>titulo(d)+'\n\n'+TK.map(k=>textoDP(k,d[k])).join('\n\n');
+function dataDP(d){const ds=d.datas.map(pd),m=p2(ds[0].getMonth()+1);return ds.map(y=>p2(y.getDate())).join(' e ')+'/'+m}
+function textoDP(tk,t,d=D()){const c=calc(tk,t);
+  return `*DP/TOA ${dataDP(d)} ${S.turnos[tk].nome.toUpperCase()}*\n\n`+(c.slots.map(s=>`• ${hm(s.ini)} ÀS ${hm(s.fim)} - ${s.nome}`).join('\n')||'• Ninguém no DP')}
+const textoDia=d=>TK.map(k=>textoDP(k,d[k],d)).join('\n\n');
 const areasDe=v=>String(v||'').toUpperCase().split(/[\s+,;/]+/).filter(Boolean);
 function modelo(n){const ks=Object.keys(S.modelos).map(Number).filter(k=>k<=n).sort((a,b)=>b-a);return ks.length?S.modelos[ks[0]]:[]}
 function aplicaModelo(t){const m=modelo(t.an.length);t.an.forEach((a,i)=>a.areas=m[i]||'')}
@@ -359,7 +391,7 @@ function ausentes(d){
 }
 const agoraMin=()=>{const x=new Date();return x.getHours()*60+x.getMinutes()};
 function slotAgora(tk,t){const c=calc(tk,t);let m=agoraMin();if(m<c.a)m+=1440;const i=c.slots.findIndex((s,j)=>m>=s.ini&&(m<s.fim||(j===c.slots.length-1&&m<=s.fim)));return{c,i,m}}
-const msel=id=>`<select class="msel" id="${id}" data-mes="1" aria-label="Escolher mês">${mesesOrd().map(k=>`<option value="${k}" ${k===S.cur?'selected':''}>${esc(mlabel(k))}</option>`).join('')}${pode()?'<option value="+">Importar outro mês…</option>':''}</select>`;
+const msel=id=>`<select class="msel" id="${id}" data-mes="1" aria-label="Escolher mês">${mesesOrd().map(k=>`<option value="${esc(k)}" ${k===S.cur?'selected':''}>${esc(mlabel(k))}</option>`).join('')}${pode()?'<option value="+">Importar outro mês…</option>':''}</select>`;
 
 const NAV=[['dia','Dia'],['semana','Planilha'],['mes','Mês'],['equipe','Equipe e áreas']];
 function renderNav(){
@@ -469,7 +501,7 @@ function semanaHTML(){
 
 /* ---------- mês ---------- */
 function pessoasDoMes(){
-  const M=MES();if(M.pessoas)return M.pessoas;
+  const M=MES();if(M.pessoas)return M.pessoas.map(p=>({...p,cod:M.dias.map(d=>p.cod[pd(d.datas[0]).getDate()-1]||'')}));
   const nomes={};M.dias.forEach((d,j)=>{for(const k of TK){d[k].sup.forEach(s=>{if(!s.nome)return;(nomes[s.nome]||(nomes[s.nome]={nome:s.nome,tipo:'sup',cod:[]})).cod[j]=p2(parseInt(s.hora)||(k==='manha'?6:13))});d[k].an.forEach(a=>{if(!a.nome)return;(nomes[a.nome]||(nomes[a.nome]={nome:a.nome,tipo:'an',cod:[]})).cod[j]=k==='manha'?'06':'13'})}Object.entries(d.aus||{}).forEach(([n,c])=>{if(nomes[n])nomes[n].cod[j]=c})});
   return Object.values(nomes).map(p=>({...p,horario:'',cod:M.dias.map((_,j)=>p.cod[j]||'DSR')}));
 }
@@ -478,7 +510,7 @@ function mesHTML(){
   const turnoDe=p=>{let a=0,b=0;p.cod.forEach(c=>{if(/^\d+$/.test(c))(+c<12?a++:b++)});return a>=b?'m':'t'};
   const G=[['gs','Suporte','sup',P.filter(p=>p.tipo==='sup')],['gm','Analistas da manhã','manha',P.filter(p=>p.tipo==='an'&&turnoDe(p)==='m')],['gt','Analistas da tarde','tarde',P.filter(p=>p.tipo==='an'&&turnoDe(p)==='t')]].filter(g=>filtro==='todos'||filtro===g[2]);
   const colCls=j=>{const x=pd(ds[j].datas[0]),w=x.getDay();return (w===0||w===6||ds[j].datas.length>1?'fs ':'')+(w===1&&j?'sem':'')};
-  const head=`<thead><tr><th style="text-align:left;min-width:150px"></th>${ds.map((d,j)=>`<th class="${colCls(j)} ${d.datas.includes(h)?'hoje':''}"><button data-act="irData" data-d="${d.datas[0]}" title="Abrir ${esc(titulo(d))}"><small>${d.datas.map(y=>WS[pd(y).getDay()]).join('/')}</small><b>${d.datas.map(y=>pd(y).getDate()).join('·')}</b></button></th>`).join('')}</tr></thead>`;
+  const head=`<thead><tr><th style="text-align:left;min-width:150px"></th>${ds.map((d,j)=>`<th class="${colCls(j)} ${d.datas.includes(h)?'hoje':''}"><button data-act="irData" data-d="${esc(d.datas[0])}" title="Abrir ${esc(titulo(d))}"><small>${d.datas.map(y=>WS[pd(y).getDay()]).join('/')}</small><b>${d.datas.map(y=>pd(y).getDate()).join('·')}</b></button></th>`).join('')}</tr></thead>`;
   const linha=(p,g)=>{let tds='';const usual=g==='gs'?null:g==='gm'?'m':'t';
     for(let j=0;j<p.cod.length;){const c=p.cod[j];
       if(c==='FS'){let k=j;while(k<p.cod.length&&p.cod[k]==='FS')k++;const n=k-j,a=pd(ds[j].datas[0]).getDate(),b=pd(ds[k-1].datas.at(-1)).getDate();
@@ -668,7 +700,7 @@ document.addEventListener('drop',e=>{
   else mexer(tk,l=>{let j=k;const o=l.indexOf(nome);if(o>-1){l.splice(o,1);if(o<j)j--}l.splice(j,0,nome)});
 });
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('#b-undo').click()}});
-setInterval(()=>{if(view==='dia'&&D().datas.includes(hojeISO())&&!document.activeElement?.matches?.('input,textarea,select'))render()},60000);
+setInterval(()=>{if(view==='dia'&&!drag&&!document.querySelector('dialog[open]')&&D().datas.includes(hojeISO())&&!document.activeElement?.matches?.('input,textarea,select'))render()},60000);
 
 /* ---------- nuvem (Firebase, via REST) ----------
    Cada dia vira um documento escala/d_AAAA-MM-DD, cada mês escala/m_AAAA-MM e as configurações escala/config.
@@ -714,11 +746,11 @@ Sync=(()=>{
   }
   function aplica(m){
     const meses={},cur=S.cur,dsel=D()&&D().datas[0];
-    for(const id in m){if(!id.startsWith('m_'))continue;try{const h=JSON.parse(m[id]);meses[id.slice(2)]={ano:h.ano,mes:h.mes,pessoas:h.pessoas||null,dias:[]}}catch(e){}}
-    for(const id in m){if(!id.startsWith('d_'))continue;try{const d=normDia(JSON.parse(m[id])),x=pd(d.datas[0]),k=mkey(x.getFullYear(),x.getMonth());(meses[k]||(meses[k]={ano:x.getFullYear(),mes:x.getMonth(),pessoas:null,dias:[]})).dias.push(d)}catch(e){}}
+    for(const id in m){if(!id.startsWith('m_')||!ehMes(id.slice(2)))continue;try{const h=JSON.parse(m[id]),k=id.slice(2);meses[k]={ano:+k.slice(0,4),mes:+k.slice(5)-1,pessoas:normPessoas(h&&h.pessoas),dias:[]}}catch(e){}}
+    for(const id in m){if(!id.startsWith('d_'))continue;try{const d=normDia(JSON.parse(m[id]));if(!d.datas.length)continue;const x=pd(d.datas[0]),k=mkey(x.getFullYear(),x.getMonth());(meses[k]||(meses[k]={ano:x.getFullYear(),mes:x.getMonth(),pessoas:null,dias:[]})).dias.push(d)}catch(e){}}
     for(const k in meses){if(!meses[k].dias.length)delete meses[k];else meses[k].dias.sort((a,b)=>a.datas[0].localeCompare(b.datas[0]))}
     if(!Object.keys(meses).length)return false;
-    try{const c=JSON.parse(m.config||'{}');for(const f of ['equipe','areas','modelos','turnos','regiao','setor'])if(c[f]!==undefined)S[f]=c[f]}catch(e){}
+    try{normConfig(JSON.parse(m.config||'{}'),S)}catch(e){}
     S.meses=meses;S.cur=meses[cur]?cur:Object.keys(meses).sort().at(-1);
     const i=dsel?DIAS().findIndex(d=>d.datas[0]===dsel):-1;
     S.sel=i>-1?i:Math.max(0,Math.min(S.sel,DIAS().length-1));
@@ -818,10 +850,10 @@ Sync=(()=>{
     await ciclo(true);
   }
   function sair(){auth=null;token=null;try{localStorage.removeItem(SK+'-auth')}catch(e){}st={base:{},known:{},ok:false};guarda();estado='off';pinta();render();setTimeout(()=>ciclo(),50)}
-  const TXT={off:'Entrar para editar',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Entre para editar'};
+  const TXT={off:'Entrar para editar',sync:'Sincronizando…',envio:'Enviando…',ok:'Sincronizado',rede:'Sem internet',erro:'Erro na nuvem'};
   function pinta(){
     const b=document.getElementById('nuvem');if(!b)return;b.hidden=!on;
-    const e=estado;b.dataset.st=auth?e:(e==='ok'?'ver':e);b.querySelector('span').textContent=!auth?(e==='rede'?'Sem internet':e==='erro'?'Erro na nuvem':'Entrar para editar'):TXT[e];
+    const e=estado;b.dataset.st=auth?e:(e==='ok'?'ver':e);b.querySelector('span').textContent=!auth?(e==='rede'?'Sem internet':'Entrar para editar'):TXT[e];
     b.title=!auth&&e==='erro'?'Não deu para ler a escala da equipe. '+msg:auth?(auth.email+(ultimo?' · última sincronização '+new Date(ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Você está vendo a escala da equipe. Entre para editar.';
   }
   const ERR={INVALID_LOGIN_CREDENTIALS:'E-mail ou senha errados.',EMAIL_NOT_FOUND:'E-mail ou senha errados.',INVALID_PASSWORD:'E-mail ou senha errados.',INVALID_EMAIL:'Esse e-mail não é válido.',USER_DISABLED:'Essa conta foi desativada.',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Espere alguns minutos.',REDE:'Sem internet. Tente de novo.',PERMISSION_DENIED:'O login funcionou, mas o banco recusou. Confira as regras do Firestore.'};
@@ -879,7 +911,7 @@ const Upd=(()=>{
     const b=document.getElementById('ver');if(!b)return;b.hidden=!web;if(!web)return;
     const novo=estado==='novo'||novaInstalada;
     b.dataset.st=novo?'novo':estado||'off';
-    b.querySelector('span').textContent=novo?'Atualização disponível':estado==='ok'?'Atualizado · '+cod(APP_VER):estado==='rede'?'Sem internet · '+cod(APP_VER):'Conferindo versão…';
+    b.querySelector('span').textContent=novo?'Atualização disponível':estado==='ok'?'Atualizado · '+cod(APP_VER):estado==='rede'?'Sem internet · '+cod(APP_VER):estado==='indef'?'Versão '+cod(APP_VER)+' · não conferida':'Conferindo versão…';
     b.title=novo?'Há uma versão nova publicada'+(data?' em '+quando(data):'')+'. Toque para atualizar.':'Versão deste aparelho: '+cod(APP_VER)+(estado==='ok'&&data?', publicada em '+quando(data):'')+'. Toque para procurar atualização.';
   }
   function faixa(txt){
@@ -889,11 +921,12 @@ const Upd=(()=>{
   }
   async function confere(avisa){
     if(!web)return;
-    try{const r=await fetch('versao.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();pub=j.v||'';data=j.data||'';estado=pub&&pub!==APP_VER?'novo':'ok'}
-    catch(e){estado='rede'}
+    let r;try{r=await fetch('versao.json?t='+Date.now(),{cache:'no-store'})}catch(e){r=null}
+    if(!r)estado=navigator.onLine?'indef':'rede';
+    else{try{if(!r.ok)throw 0;const j=await r.json();pub=typeof j.v==='string'?j.v:'';data=typeof j.data==='string'?j.data:'';estado=pub&&pub!==APP_VER?'novo':'ok'}catch(e){estado='indef'}}
     pinta();
     if(estado==='novo'&&!document.getElementById('upd'))faixa('Nova versão do Escala DP publicada.');
-    if(avisa)toast(estado==='novo'?'Há uma versão nova. Toque em Atualizar agora.':estado==='ok'?'Você já está na versão mais recente.':'Sem internet para conferir a versão.');
+    if(avisa)toast(estado==='novo'?'Há uma versão nova. Toque em Atualizar agora.':estado==='ok'?'Você já está na versão mais recente.':estado==='rede'?'Sem internet para conferir a versão.':'Não deu para conferir a versão agora. Tente de novo daqui a pouco.');
   }
   async function atualizar(){
     if(novaInstalada){location.reload();return}
